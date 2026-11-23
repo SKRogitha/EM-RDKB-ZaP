@@ -1,40 +1,56 @@
 # Test Case 1: EM_Backhaul_Wireless_Formation_LinkType
+
 ## Objective
-Verify that a Wi-Fi (Wireless) backhaul link is successfully established between the Agent under test and the Controller after the Agent reboots, and that the backhaul link type is Wi-Fi, by validating wireless association, backhaul SSID, link type (bridge forwarding table) and IEEE1905 topology formation.
+
+Verify that every enabled Extender re-establishes its wireless (Wi-Fi) backhaul link to the Controller after reboot, and that the backhaul link type is Wi-Fi, by validating wireless association, backhaul SSID, link type and IEEE 1905 topology formation.
+
 ## Test Type
+
 **Positive**
+
 ---
+
 ## Test Environment
+
 | Component | Description |
 |-----------|-------------|
 | Controller | EasyMesh Controller |
-| Agent 1 | EasyMesh Agent configured for Wi-Fi backhaul |
-| Packet Capture | tcpdump running on Controller (configured backhaul capture interface, `backhaul_capture_iface`) |
+| Extenders | All enabled EasyMesh Extenders configured for Wi-Fi backhaul |
+| Packet Analyzer | IEEE 1905 packet analysis tool |
+
 ---
+
 ## Pre-Requisites
-1. Controller is onboarded and EasyMesh services are running.
-2. Agent 1 is already onboarded and configured for wireless backhaul.
-3. Shell access to Controller and Agent 1 is available.
-4. Backhaul SSID (mesh_backhaul) is configured.
-5. The Agent backhaul interface (`backhaul_interface`) and the Controller backhaul SSID (`mesh_backhaul_ssid`) are defined for the testbed in `platform.yaml`.
+
+1. Controller and all enabled Extenders are onboarded with an active wireless backhaul.
+2. The Controller and all Extenders are reachable over SSH.
+3. The backhaul interface of each Extender, the backhaul SSID and the Controller capture interface are configured for the testbed.
+4. Packet analyzer dependencies are installed.
+
 ---
+
 ## Test Configuration
+
 | Parameter | Value |
 |-----------|-------|
 | Backhaul Variant | Wireless (Wi-Fi) |
-| Agent Under Test | Agent 1 |
-| Backhaul Interface | `backhaul_interface` from `platform.yaml` (for example `wifi1.3`) |
-| Verification Method | iw link status, bridge fdb, IEEE1905 packet capture |
-| Network Topology | Agent 1 → Wi-Fi Backhaul → Controller |
+| Verification Method | Wireless association status, backhaul topology data and IEEE 1905 packet capture analysis |
+| Network Topology | Controller and all enabled Extenders connected over Wi-Fi backhaul |
+
 ---
+
 ## Test Procedure and Expected Results
-| Step Number | Controller/Agent | Expected Result |
-|-------------|------------|-----------------|
-| 1 | Start packet capture on Controller using `tcpdump -i <backhaul_capture_iface> -w /tmp/ieee1905.pcap ether proto 0x893a` (`<backhaul_capture_iface>` is the Controller's configured backhaul capture interface, for example `eth0_virt_peer`) | Packet capture starts successfully. |
-| 2 | Record the reboot-request time on the Controller, reboot Agent 1 (CLI reboot) to trigger wireless backhaul onboarding, and wait for it to recover within the agent recovery KPI | Agent recovers within the KPI (SSH reachable and services running) and initiates wireless backhaul onboarding. |
-| 3 | Wait for the Wi-Fi backhaul to come up by polling `iw dev <backhaul_interface> link` on Agent 1 every 10 s (`POLL_INTERVAL_SECONDS`) for up to 300 s (`ONBOARDING_TIMEOUT_SECONDS`), then verify the link details | Agent is connected within the timeout. The connected BSSID is a valid MAC address and the connected SSID is mesh_backhaul. |
-| 4 | Verify the backhaul link type on Agent 1: read the Controller AL MAC and check which port it is learned on using `bridge fdb show` | The Controller AL MAC is learned on the backhaul interface (for example `dev wifi1.3`), confirming that the path to the Controller is the Wi-Fi backhaul, so the link type is Wi-Fi. If it is learned on another port (e.g. `eth*`/`lan*`) or not learned at all, the test fails. |
-| 5 | Wait 60 s (`ONBOARDING_SETTLE_SECONDS`) for the post-reboot IEEE1905 exchange to complete, stop the capture and analyze only the packets captured after the reboot-request time of Step 2, excluding traffic from the original valid session | IEEE1905 Topology Discovery and AP Autoconfiguration Search messages from Agent 1 are observed after the reboot, and a completed Topology Query/Response exchange between Agent 1 and the Controller is observed in that post-reboot session, correlated using Agent 1's AL MAC. Traffic from the original connection neither satisfies nor fails these checks. |
+
+| Step Number | Test Step | Expected Result |
+|-------------|-----------|-----------------|
+| 1 | Get the enabled Extenders. All remaining steps run for every enabled Extender. | At least one enabled Extender is found and listed as under test. |
+| 2 | Start IEEE 1905 packet capture before the reboot. | Packet capture starts successfully. |
+| 3 | Record the reboot time from the Controller clock. Reboot all Extenders at the same time, then wait 30 seconds. | The reboot is issued successfully on every Extender. |
+| 4 | Recover all rebooted Extenders concurrently within the recovery KPI. | Each Extender recovers within the KPI. An Extender that does not recover is reported as a failure. |
+| 5 | For each recovered Extender, wait until the wireless backhaul is connected (up to 300 seconds, each Extender has its own deadline), then verify the connected BSSID and SSID. | Each Extender connects within the timeout, with a valid BSSID and the Controller backhaul SSID. |
+| 6 | Verify on each connected Extender that the Controller AL MAC is learned on the wireless backhaul port. | The Controller AL MAC is learned on the Extender's backhaul interface. Any other port, or no port, fails the test. |
+| 7 | Wait 60 seconds for the topology exchange to complete, then stop and collect the capture. | The capture file is saved locally for analysis. |
+| 8 | Analyze only packets captured at or after the reboot time. For each recovered Extender, check its AL MAC as source or destination. | Topology Discovery and AP Autoconfiguration Search are found for every recovered Extender. A Topology Query from the Controller and a Topology Response from the Extender with the same message ID are found. Traffic from the original session is ignored. |
 
 ---
 
@@ -225,10 +241,10 @@ Verify that Agent 1's Wi-Fi backhaul STA successfully re-associates and restores
 | Step Number | Controller/Agent Action | Expected Result |
 |-------------|------------|-----------------|
 | 1 | Verify current association using `iw dev wifi1.3 link` | Current BSSID and connection state are displayed. |
-| 2 | Start capture using `tcpdump -i wifi1.3 -w /tmp/backhaul_reassoc.pcap ether proto 0x888e` | Packet capture starts successfully and monitors EAPOL traffic. |
+| 2 | Start a frame capture on the Agent 1 backhaul interface, wifi1.3, using the EAPOL filter configured for the device in the platform YAML (filter_eapol). | The capture starts successfully and records EAPOL traffic. |
 | 3 | Trigger re-association from an out-of-band console on Agent 1 that stays accessible when the backhaul is down, or with a single detached Agent-side command that survives the SSH disconnect and runs `ifconfig wifi1.3 down` followed by `ifconfig wifi1.3 up`. Do not send these as separate commands over the backhaul SSH session. | Backhaul link disconnects and initiates reconnection. |
 | 4 | Verify connection using `iw dev wifi1.3 link` | Agent reconnects successfully to a valid backhaul BSSID. |
-| 5 | Stop packet capture and inspect using `tcpdump -r /tmp/backhaul_reassoc.pcap -n` | Fresh EAPOL 4-Way Handshake (M1-M4) is observed. |
+| 5 | Stop the backhaul packet capture on Agent 1, copy the pcap to the test host, and count the EAPOL-Key frames (ethertype 0x888e, EAPOL packet type Key) in it. | The capture contains at least 2 EAPOL-Key frames, showing that a new EAPOL authentication exchange took place after the interface restart. |
 | 6 | Compare pre- and post-reassociation connection details, then run `ping -c 3 <agent_ip>` from the Controller after reassociation | Agent is associated with the expected backhaul BSS and successful ping responses confirm that Controller-to-Agent connectivity has been restored. |
 
 ---
@@ -353,47 +369,63 @@ Verify that when Agent 2 forms its backhaul through Agent 1 as an intermediate h
 ---
 
 # Test Case 10: EM_Backhaul_Wireless_Formation_Negative_InvalidCredentials
+
 ## Objective
-Verify that wireless backhaul onboarding fails when invalid credentials are configured and confirm that the Agent does not establish a wireless backhaul connection, does not complete onboarding, and does not rejoin the active EasyMesh topology.
+
+Verify that wireless backhaul onboarding fails when an invalid backhaul passphrase is configured, that the Extender does not establish a wireless backhaul, does not complete onboarding and does not rejoin the active EasyMesh topology, and that the Extender recovers with its original credentials afterwards.
+
 ## Test Type
+
 **Negative**
+
 ---
+
 ## Test Environment
+
 | Component | Description |
 |-----------|-------------|
 | Controller | EasyMesh Controller |
-| Agent 1 | EasyMesh Agent with invalid backhaul credentials |
-| Packet Capture | tcpdump running on Controller |
+| Extenders | Enabled EasyMesh Extenders directly connected to the Controller |
+| Packet Analyzer | IEEE 1905 packet analysis tool |
+
 ---
+
 ## Pre-Requisites
-1. Controller and Agent are successfully onboarded.
-2. Wireless backhaul connection is operational.
-3. SSH access to Controller and Agent is available.
-4. Backhaul SSID is available.
-5. Packet capture utilities are available.
-6. Agent backhaul configuration file (`/nvram/EasymeshCfg.json`) can be modified through automation.
-7. Console or other management access to the Agent that does not depend on the wireless backhaul (for example serial console or wired management network) is available for the manual restore after the test.
+
+1. Controller and all Extenders under test are onboarded with an operational wireless backhaul.
+2. The Controller and all Extenders are reachable over SSH.
+3. The Extender backhaul configuration can be read and temporarily overridden through automation, without modifying the saved configuration.
+4. An Extender can reboot itself through a timer started on the Extender, so no console access is needed to restore it.
+5. Packet analyzer dependencies are installed.
+
 ---
+
 ## Test Configuration
+
 | Parameter | Value |
 |-----------|-------|
 | Backhaul Variant | Wireless |
-| Agent Under Test | Agent 1 |
-| Agent Backhaul Config | `/nvram/EasymeshCfg.json` (backup: `/nvram/EasymeshCfg.json.tc10.bak`) |
-| Invalid Passphrase | `InvalidBackhaulPassphrase_TC10` (must not contain `/`, `&` or `\`) |
-| Verification Method | Ping and IEEE1905 packet capture |
-| Network Topology | Agent 1 → Wi-Fi Backhaul → Controller |
----
-## Test Procedure and Expected Results
-| Step Number | Controller/Agent | Expected Result |
-|-------------|------------|-----------------|
-| 1 | Verify the Agent wireless backhaul is connected and ping the Agent from the Controller before test execution | Agent backhaul is operational and the Agent is reachable (not 100% packet loss). |
-| 2 | Start packet capture on Controller using `tcpdump -i <backhaul_capture_iface> -w /tmp/ieee1905.pcap ether proto 0x893a` (`<backhaul_capture_iface>` is the Controller's configured backhaul capture interface, not the bridge interface) | Capture starts successfully. |
-| 3 | On Agent 1, back up the valid configuration (`cp -f /nvram/EasymeshCfg.json /nvram/EasymeshCfg.json.tc10.bak && sync`, continue only if the copy succeeds), set the invalid backhaul passphrase in `/nvram/EasymeshCfg.json` and reboot the Agent (`initialize.reboot_device`). Ping the Agent from the Controller every 10 s (`POLL_INTERVAL_SECONDS`) until 100% packet loss is seen (fail if not within 300 s, `ONBOARDING_TIMEOUT_SECONDS`). Then wait 60 s (`ONBOARDING_SETTLE_SECONDS`) so the Agent boots and begins its join attempts, and record the observation start time on the Controller | The original valid configuration is backed up and the invalid passphrase is applied. The Agent becomes unreachable and boots with only the invalid credentials. The observation start time is recorded. |
-| 4 | From the observation start time, for 300 s (`ONBOARDING_TIMEOUT_SECONDS`), ping the Agent from the Controller every 10 s (`POLL_INTERVAL_SECONDS`) with 2 packets per ping (`PING_COUNT`) | The Agent is unreachable (100% packet loss) in every ping sample. Each ping sample must contain valid packet-loss statistics; a ping that cannot be executed or evaluated is a test failure, not an "unreachable" result. |
-| 5 | Stop packet capture | Capture file is generated successfully. |
-| 6 | Analyze only the packets captured after the observation start time. Check that Topology Discovery from the Controller is present, then check for AP Autoconfiguration WSC from the Controller to the Agent and for Topology Response, Topology Discovery and Topology Notification from the Agent (using the Controller and Agent AL MACs) | Topology Discovery from the Controller is present (otherwise the capture is invalid and the test fails). No WSC is sent to the Agent and no Topology Response, Discovery or Notification is received from the Agent. Unanswered Controller Topology Queries are ignored. |
+| Verification Method | Reachability checks, Extender backhaul and credential status, and IEEE 1905 packet capture analysis |
+| Network Topology | Controller and the Extenders directly connected to it over Wi-Fi backhaul |
 
-**Post-Test Note (Manual Restore):** This test does not restore the valid backhaul credentials automatically. After the test, the Agent still has the invalid credentials in `/nvram/EasymeshCfg.json` and has no wireless backhaul, so SSH access through the backhaul is not available. Restore the original configuration manually through console or other independent management access: `cp -f /nvram/EasymeshCfg.json.tc10.bak /nvram/EasymeshCfg.json && sync`, then reboot the Agent (`reboot`) and confirm it is reachable from the Controller before running further test cases.
+
+---
+
+## Test Procedure and Expected Results
+
+| Step Number | Test Step | Expected Result |
+|-------------|-----------|-----------------|
+| 1 | Get the enabled Extenders and keep only those directly connected to the Controller. Extenders behind another Extender are skipped. | At least one directly connected Extender is found. If the upstream device of an Extender cannot be determined, the test fails. |
+| 2 | Ping each Extender. Verify each wireless backhaul is connected. | Each backhaul is operational and each Extender is reachable. An Extender that is not connected or not reachable is skipped and the others are tested. The test fails only if no Extender is ready. |
+| 3 | Read the original backhaul passphrase. Temporarily apply the invalid passphrase without changing the saved configuration, and start a self-reboot timer. Record its deadline and ensure it is later than the planned capture stop in Step 7, allowing for capture setup, up to 60 seconds for the link to go down in Step 5, the 60-second wait, the 180-second observation, and a safety margin. | The invalid passphrase is in effect and the timer is running with a deadline after the negative capture window. An Extender whose original passphrase cannot be read, or is already the invalid one, is skipped. The test fails only if no Extender is left. If applying the change fails on any Extender, the test stops and the temporary changes are rolled back. |
+| 4 | Start IEEE 1905 packet capture before the restart. | Packet capture starts successfully. |
+| 5 | Restart the EasyMesh service on all Extenders at the same time. Ping each Extender until it is unreachable (up to 60 seconds) and record when each was confirmed down. | Each Extender becomes unreachable and its link-down time is recorded. An Extender that does not go down (or whose ping cannot be evaluated) is reported as a failure and left out of Steps 6 to 8. It is still recovered in Steps 9 to 11. The test stops only if no Extender went down. |
+| 6 | Wait 60 seconds, then ping each Extender throughout the 180-second observation window. | Every ping to every Extender is lost. A ping result that cannot be evaluated is a failure. |
+| 7 | Stop and collect the capture. | The capture file is saved locally for analysis. |
+| 8 | Check the capture for Topology Discovery from the Controller in the observation window. For each Extender, analyze packets after its own link-down time for AP Autoconfiguration WSC (Controller to Extender and Extender to Controller), and for Topology Response (Extender to Controller), Topology Discovery and Topology Notification from the Extender. | Controller Topology Discovery is present, otherwise the capture is not valid. No onboarding or topology message involving any Extender is found after its link-down time. |
+| 9 | Recover each Extender concurrently after its self-reboot, within the recovery KPI. | Each Extender recovers within the KPI. An Extender that does not recover is reported as a failure. |
+| 10 | Verify each recovered Extender rejoins the mesh over its wireless backhaul. | Each recovered Extender reports its wireless backhaul connected again. An Extender that does not rejoin is reported as a failure. |
+| 11 | Verify the original credentials are restored on each rejoined Extender. | The temporary override and timer are gone and the original passphrase is in place. Only Extenders that rejoined are checked. The others are reported as INFO because they already failed in Steps 9 and 10. |
+| 12 | Verify the Controller services are active. | The Controller stayed healthy throughout. |
 
 ---
