@@ -19,6 +19,7 @@ import os
 import re
 import threading
 import time
+from html import escape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import streamlit as st
@@ -37,9 +38,64 @@ SUITE_DETAILS = {
     "Device_Stability": "Channel, SSID, fronthaul, and endurance stress tests",
     "Metrics_Collection": "Periodic reporting and response-disable validation",
     "Multi_Agent_Onboarding": "Topology count and duplicate-entry validation",
-    "ref_test": "Reference and protocol validation tests",
+}
+ANSI_COLORS = {
+    30: "#e6edf3", 31: "#cd0000", 32: "#00cd00", 33: "#cdcd00",
+    34: "#0000ee", 35: "#cd00cd", 36: "#00cdcd", 37: "#e5e5e5",
+    90: "#7f7f7f", 91: "#ff0000", 92: "#00ff00", 93: "#ffff00",
+    94: "#5c5cff", 95: "#ff00ff", 96: "#00ffff", 97: "#ffffff",
 }
 
+def ansi_to_html(text):
+    styles = {}
+    output = []
+    position = 0
+    ansi_code = re.compile(r"\x1b\[([0-9;]*)m")
+    for match in ansi_code.finditer(text):
+        output.append(escape(text[position:match.start()]))
+        if styles:
+            output.append("</span>")
+        for value in (match.group(1) or "0").split(";"):
+            code = int(value or 0)
+            if code == 0:
+                styles.clear()
+            elif code == 1:
+                styles["font-weight"] = "bold"
+            elif code == 22:
+                styles.pop("font-weight", None)
+            elif code == 39:
+                styles.pop("color", None)
+            elif code == 49:
+                styles.pop("background-color", None)
+            elif code in ANSI_COLORS:
+                styles["color"] = ANSI_COLORS[code]
+            elif 40 <= code <= 47:
+                styles["background-color"] = ANSI_COLORS[code - 10]
+            elif 100 <= code <= 107:
+                styles["background-color"] = ANSI_COLORS[code - 10]
+        if styles:
+            style = ";".join(f"{key}:{value}" for key, value in styles.items())
+            output.append(f'<span style="{style}">')
+        position = match.end()
+    output.append(escape(text[position:]))
+    if styles:
+        output.append("</span>")
+    return "".join(output)
+
+def render_console_output(placeholder, lines):
+    placeholder.html(
+        '<div id="test-console-output" style="height:320px; '
+        'overflow-y:auto; padding:0.75rem; background:#1f2937; '
+        'color:#e6edf3; border:1px solid #374151; border-radius:0.5rem; '
+        'font-family:monospace; font-size:11px; white-space:pre-wrap; '
+        'overflow-wrap:anywhere;">'
+        f'{ansi_to_html(chr(10).join(lines[-500:]))}</div>'
+        '<script>requestAnimationFrame(() => {'
+        'const output = document.getElementById("test-console-output");'
+        'if (output) output.scrollTop = output.scrollHeight;'
+        '});</script>',
+        unsafe_allow_javascript=True,
+    )
 # Configure the Streamlit page before rendering any dashboard content.
 st.set_page_config(page_title="EM-RDKB Automation Dashboard", page_icon="🧪", layout="wide")
 
@@ -68,7 +124,7 @@ def get_testbed_summary():
         if isinstance(details, dict) and details.get("device_present", False)
     ]
     return {
-        "Controllers": sum(device == "controller" for device in devices),
+        "Controller": sum(device == "controller" for device in devices),
         "Extenders": sum(
             device.startswith("extender") and "_client_" not in device
             for device in devices
@@ -89,7 +145,7 @@ def get_testbed_summary_with_timeout(timeout_seconds=5):
     loader.start()
     loader.join(timeout_seconds)
     return summary or {
-        "Controllers": "Loading",
+        "Controller": "Loading",
         "Extenders": "Loading",
         "Wi-Fi Clients": "Loading",
         "LAN Clients": "Loading",
@@ -156,6 +212,7 @@ loading_placeholder.markdown(
 # Discover test files and group them into suites.
 test_files = get_test_files(BASE_DIR)
 suites = get_test_suites(BASE_DIR, test_files)
+test_files = [path for paths in suites.values() for path in paths]
 
 loading_placeholder.markdown(
     """
@@ -226,7 +283,7 @@ st.markdown(
             <div class="summary-title">Test Environment Overview</div>
             <div class="summary-subtitle">Testbed Configuration</div>
             <div class="summary-grid">
-                <div class="summary-card"><strong>{testbed_summary['Controllers']}</strong><span>Controllers</span></div>
+                <div class="summary-card"><strong>{testbed_summary['Controller']}</strong><span>Controller</span></div>
                 <div class="summary-card"><strong>{testbed_summary['Extenders']}</strong><span>Extenders</span></div>
                 <div class="summary-card"><strong>{testbed_summary['Wi-Fi Clients']}</strong><span>Wi-Fi Clients</span></div>
                 <div class="summary-card"><strong>{testbed_summary['LAN Clients']}</strong><span>LAN Clients</span></div>
@@ -317,7 +374,19 @@ with st.container(border=True):
     ):
         st.session_state["pending_case_files"] = case_files
         st.session_state["execution_in_progress"] = True
+        st.session_state["last_console_lines"] = []
         st.rerun()
+
+    console_lines = (
+        []
+        if execution_in_progress
+        else st.session_state.get("last_console_lines", [])
+    )
+    if execution_in_progress or console_lines:
+        with st.expander(":blue[**Live Test Console**]", expanded=True):
+            console_placeholder = st.empty()
+            if console_lines:
+                render_console_output(console_placeholder, console_lines)
 
     if execution_in_progress:
         from main import run_tests
@@ -332,11 +401,16 @@ with st.container(border=True):
             st.rerun()
         started_at = time.perf_counter()
         try:
+            def show_console_line(line):
+                console_lines.append(line.rstrip("\n"))
+                render_console_output(console_placeholder, console_lines)
+
             with st.spinner("Running selected test suites..."):
-                result, report_path = run_tests(BASE_DIR, case_files)
+                result, report_path = run_tests(BASE_DIR, case_files, output_callback=show_console_line)
         finally:
             session_lock.release()
             st.session_state["execution_in_progress"] = False
+        st.session_state["last_console_lines"] = console_lines[-500:]
         elapsed_seconds = time.perf_counter() - started_at
         current_report = report_path if report_path.exists() else None
         execution_counts = get_execution_counts(current_report, len(case_files), result)
@@ -360,7 +434,7 @@ if st.session_state.pop("run_lock_rejected", False):
 
 # Show the most recent execution result.
 last_execution_report = st.session_state.get("last_execution_report")
-if last_execution_report:
+if last_execution_report and not execution_in_progress:
     counts = last_execution_report["counts"]
     st.markdown(
         f'<div class="report-card"><strong>Validation report</strong>'
