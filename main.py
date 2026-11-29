@@ -66,6 +66,7 @@ def run_tests(base_dir, test_files, cli_args=None, output_callback=None):
         with subprocess.Popen(
             pytest_command,
             cwd=base_dir,
+            env={**os.environ, "PYTHONUNBUFFERED": "1"},
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,

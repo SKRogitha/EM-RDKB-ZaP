@@ -403,6 +403,7 @@ with st.container(border=True):
         try:
             def show_console_line(line):
                 console_lines.append(line.rstrip("\n"))
+                del console_lines[:-500]
                 render_console_output(console_placeholder, console_lines)
 
             with st.spinner("Running selected test suites..."):
