@@ -1033,4 +1033,42 @@ class FeatureInterfaceCLI(DatabaseModule,
         if error:
             raise RuntimeError(f"Command execution failed: {command}. stderr: {error.strip()}")
         return str(output).strip()
-    
+
+    def get_dmesg_output(self, device: str) -> str:
+        """
+        Get dmesg output from the device since a specified time.
+        """
+        zi_logger.print_context()
+        connection = self.db_obj.read_from_database(device, 'connection')
+        connection_obj = self.get_connection_module_object(connection)
+        command = "dmesg | grep -Ei \"kernel panic|segfault|Oops:|BUG:\""
+        output, error = connection_obj.execute_command(device, command, return_stderr=True)
+        if error:
+            raise RuntimeError(f"Command execution failed: {command}. stderr: {error.strip()}")
+        return str(output).strip()
+
+    def get_collocated_agent_mac(self, device: str) -> str:
+        """
+        Get the MAC address of the collocated agent interface (eth1_virt_peer) on the device.
+        """
+        zi_logger.print_context()
+        connection = self.db_obj.read_from_database(device, 'connection')
+        connection_obj = self.get_connection_module_object(connection)
+        command = "ip link show eth1_virt_peer | grep 'link/ether' | awk '{print $2}'"
+        output, error = connection_obj.execute_command(device, command, return_stderr=True)
+        if error:
+            raise RuntimeError(f"Command execution failed: {command}. stderr: {error.strip()}")
+        return str(output).strip()
+
+    def is_file_exists(self, device: str, remote_path: str, capture_name: str) -> bool:
+        """
+        Check if a specific file exists on the device.
+        """
+        zi_logger.print_context()
+        connection = self.db_obj.read_from_database(device, 'connection')
+        connection_obj = self.get_connection_module_object(connection)
+        command = f"ls {remote_path}/| grep {capture_name}"
+        output, error = connection_obj.execute_command(device, command, return_stderr=True)
+        if error:
+            raise RuntimeError(f"Command execution failed: {command}. stderr: {error.strip()}")
+        return output.strip()

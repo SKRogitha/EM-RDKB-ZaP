@@ -210,7 +210,7 @@ def verify_kernel_errors(initialize):
                   Controller's kernel logs; otherwise, False.
     Example: verify_kernel_errors(initialize)
     """
-    output = initialize.execute_command("controller",'dmesg | grep -Ei "kernel panic|segfault|Oops:|BUG:"')
+    output = initialize.get_dmesg_output("controller")
     if output and str(output).strip():
         report_logger.print_error( f"FAIL :Critical kernel errors detected: {output}")
         return False
@@ -253,7 +253,7 @@ def connect_client_without_bssid(initialize,client,ssid,password,threshold=10,ti
         # Wait until association is confirmed
         while time.monotonic() - start_time < timeout:
             associated_bssid = initialize.get_association_status(client, "cli")
-            if associated_bssid:
+            if associated_bssid and associated_bssid != "Not associated":
                 result["associated_bssid"] = associated_bssid
                 result["association_time"] = round(time.monotonic() - start_time, 3)
                 break

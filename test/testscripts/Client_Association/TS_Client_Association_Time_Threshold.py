@@ -25,7 +25,6 @@ def test_client_association_association_time_threshold(initialize):
     report_logger.print_test("Entering test_client_association_association_time_threshold")
     ITERATIONS = 10
     THRESHOLD = 20
-    results = []
     step_index = 1
     try:
         report_logger.print_step(f"STEP {step_index}: Get enabled clients and randomly select one controller client and one extender client")
@@ -58,6 +57,7 @@ def test_client_association_association_time_threshold(initialize):
         report_logger.print_step(f"STEP {step_index}: Connect client to the AP and verify association/IP within {THRESHOLD} seconds")
         for client in selected_clients:
             report_logger.print_info(f"INFO: Testing client: {client}")
+            results = []
             for iteration in range(1, ITERATIONS + 1):
                 report_logger.print_info(f"INFO: Starting iteration {iteration}/{ITERATIONS}")
                 result = client_utils.connect_client_without_bssid(initialize,client,ssid,password, threshold=THRESHOLD,timeout=15)

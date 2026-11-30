@@ -764,3 +764,27 @@ class FeatureInterface(FeatureInterfaceModules):
         zi_logger.print_context()
         iface_obj = self.get_feature_interface_module_object(method)
         return iface_obj.view_file(device, file_path)
+
+    def get_dmesg_output(self, device: str, method: str = 'cli') -> str:
+        """
+        Get dmesg output from the device since a specified time.
+        """
+        zi_logger.print_context()
+        iface_obj = self.get_feature_interface_module_object(method)
+        return iface_obj.get_dmesg_output(device)
+
+    def get_collocated_agent_mac(self, device: str, method: str = 'cli') -> str:
+        """
+        Get the MAC address of the collocated agent interface (eth1_virt_peer) on the device.
+        """
+        zi_logger.print_context()
+        iface_obj = self.get_feature_interface_module_object(method)
+        return iface_obj.get_collocated_agent_mac(device)
+
+    def is_file_exists(self, device: str, remote_path: str, capture_name: str, method: str = 'cli') -> bool:
+        """
+        Check if a specific file exists on the device.
+        """
+        zi_logger.print_context()
+        iface_obj = self.get_feature_interface_module_object(method)
+        return iface_obj.is_file_exists(device, remote_path, capture_name)
