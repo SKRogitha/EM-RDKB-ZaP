@@ -1062,7 +1062,7 @@ Test Procedure and Expected Results
 |-------------|-----------|--------|-----------------|
 | 1 | Retrieve and store AL MAC, interface names and BSSIDs for controller and agents from database | N/A | Returns device details |
 | 2 | N/A | Get client MAC and serving BSSID:  `iw dev {client_iface} link` | Client MAC and BSSID stored |
-| 3 | Start capture on Controller and all Agents: `tcpdump -i eth0_virt_peer -e "ether proto 0x893a" -b /tmp/capture.pcap` | N/A | Capture running on all nodes |
+| 3 | Start capture on Controller and all Agents: `tcpdump -i eth0_virt_peer -e "ether proto 0x893a" -w /tmp/capture.pcap` | N/A | Capture running on all nodes |
 | 4 | N/A | Disconnect: `nmcli device disconnect {client_iface}` | Device disconnected successfully |
 | 5 | N/A | Verify: `iw dev {client_iface} link` | Returns "Not connected" |
 | 6 | Wait 15 seconds and stop all captures | N/A | Capture files saved |
