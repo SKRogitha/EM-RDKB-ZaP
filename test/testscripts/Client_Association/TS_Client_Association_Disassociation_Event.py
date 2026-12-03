@@ -28,7 +28,8 @@ def test_client_association_disassociation_event(initialize):
     """
     report_logger.print_test("Entering test_client_association_disassociation_event")
     try:
-        report_logger.print_step(f"Step 1: Select Wi-Fi client for repeated association testing")
+        step_index = 1
+        report_logger.print_step(f"Step {step_index}: Select Wi-Fi client for association testing")
         selected_clients = traffic_utils.select_wifi_clients(initialize)
         controller_clients = [
             client for client in selected_clients
@@ -38,14 +39,16 @@ def test_client_association_disassociation_event(initialize):
             return
         client = controller_clients[0]
         report_logger.print_info(f"INFO: Selected client for testing: {client}")
-        report_logger.print_step("Step 2: Retrieve and store AL MAC address of the Controller")
+        step_index += 1
+        report_logger.print_step(f"Step {step_index}: Retrieve and store AL MAC address of the Controller")
         controller_al_mac = initialize.get_collocated_agent_mac("controller")
         if not controller_al_mac:
             report_logger.print_error("FAIL: Failed to retrieve AL MAC address of the Controller")
             return False
         else:
             report_logger.print_info(f"AL MAC address of the Controller: {controller_al_mac}")
-        report_logger.print_step("Step 3: Get Client MAC address and serving BSSID to the Controller")
+        step_index += 1
+        report_logger.print_step(f"Step {step_index}: Get Client MAC address and serving BSSID to the Controller")
         client_mac = initialize.read_from_database(client, "mac")
         if not client_mac:
             report_logger.print_error(f"FAIL: Failed to retrieve MAC address of the client {client}")
@@ -67,18 +70,16 @@ def test_client_association_disassociation_event(initialize):
             if not client_utils.remove_and_connect_client(initialize, client, ssid, password):
                 report_logger.print_error(f"FAIL: {client} failed to connect to SSID {ssid}")
                 return False
-        report_logger.print_step("Step 4: Start packet capture on the Controller to monitor Topology Notification messages")
-        capture_name = device_utils.create_capture_name("controller_topology_notification_capture")
-        backhaul_interface = initialize.read_from_database('controller', 'backhaul_capture_iface')
-        frame_filter = initialize.read_from_database('controller', 'filter_1905')
-        initialize.start_frame_capture('controller', backhaul_interface, frame_filter, capture_name)
-        report_logger.print_info("INFO: Packet capture started on the Controller for Topology Notification messages")
+        step_index += 1
+        capture_name = device_utils.start_capture(initialize, 'controller', "controller_topology_notification_capture", step_index)
         time.sleep(5)  # Wait for a few seconds to ensure the packet capture is started
-        report_logger.print_step("Step 5: Disconnect the client from the Controller and verify the client association status")
+        step_index += 1
+        report_logger.print_step(f"Step {step_index}: Disconnect the client from the Controller and verify the client association status")
         for i in range(1, 11):
             report_logger.print_info(f"INFO: Attempting to disconnect {client} from the Controller (Attempt {i})")
             initialize.disconnect_wifi_client(client)
             time.sleep(30)  # Wait for a few seconds to allow the disassociation event to be processed
+            report_logger.print_step(f"Step {step_index}: Checking if {client} is already associated with the Controller if not, connect it to the Fronthaul SSID")
             association_status_after_disconnection = initialize.get_association_status(client,'cli')
             if association_status_after_disconnection == "Not associated":
                 report_logger.print_success(f"PASS: {client} successfully disconnected from the Controller")
@@ -88,21 +89,12 @@ def test_client_association_disassociation_event(initialize):
         else:
             report_logger.print_error(f"FAIL: {client} failed to disconnect from the Controller after multiple attempts")
             return False
-        report_logger.print_step("Step 6: Stop packet capture on the controller")
-        initialize.stop_frame_capture('controller') 
-        report_logger.print_info("INFO: Packet capture stopped on the Controller")
-        report_logger.print_step("Step 7: Download and delete the captured packets from the Controller for analysis")
-        remote_path = initialize.read_from_database("controller", "pcap_remote_dir")
-        is_file_exists = initialize.is_file_exists('controller', remote_path, capture_name)
-        if is_file_exists == capture_name:
-            initialize.download_captured_pcap('controller', capture_name)
-            initialize.delete_captured_pcap('controller', capture_name)
-            report_logger.print_success("PASS: Packet capture file downloaded and deleted successfully from the Controller")
-        else:
-            report_logger.print_error("FAIL: Packet capture file not found on the Controller")
-            return False
+        step_index += 1
+        report_logger.print_step(f"Step {step_index}: Stop packet capture on the controller")
+        local_path = device_utils.stop_and_collect_capture(initialize, 'controller', capture_name)
         time.sleep(10)  # Wait for a few seconds to ensure the file is downloaded and deleted
-        report_logger.print_step("Step 8: Analyze the captured packets to verify the presence of a Topology Notification message with a Client Association Event")
+        step_index += 1
+        report_logger.print_step(f"Step {step_index}: Analyze the captured packets to verify the presence of a Topology Notification message with a Client Association Event")
         pcap_local_dir = initialize.read_from_database("controller", "pcap_local_dir")
         report_logger.print_info(f"INFO: Captured pcap file is located at {pcap_local_dir}/{capture_name}")        
         pcap_path = f"{pcap_local_dir}/{capture_name}"

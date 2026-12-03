@@ -17,7 +17,6 @@
 
 from rdkbmeshzap.common_utils import report_logger, client_utils, traffic_utils
 
-
 def test_client_association_success_rate_repeated_cycles(initialize):
     """
     Verify Wi-Fi client association success rate during 100 repeated
@@ -73,7 +72,7 @@ def test_client_association_success_rate_repeated_cycles(initialize):
             else:
                 report_logger.print_error(f"FAIL: Association success rate is {success_rate:.2f}% for {client}. Expected >= 99%")
             step_index += 1
-            report_logger.print_step(f"STEP {step_index}: Final test result")
+            report_logger.print_step(f"STEP {step_index}: Final test result for {client} with {total_cycles} cycles")
             if success_rate >= 99.0:
                 report_logger.print_success(f"PASS: Repeated Wi-Fi association stability verified for {client}")
             else:

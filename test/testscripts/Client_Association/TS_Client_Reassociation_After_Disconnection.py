@@ -32,12 +32,12 @@ def test_client_reassociation_after_disconnection(initialize):
             report_logger.print_error("FAIL: No WLAN clients available for testing")
             return
         step_index += 1
-        report_logger.print_step( f"STEP {step_index}: Verify EasyMesh SSID is enabled on Controller")
+        report_logger.print_step( f"STEP {step_index}: Verify Fronthaul SSID is enabled on Controller")
         ssid = initialize.get_ssid("controller", "controller_device_index", "de")
         if not ssid:
-            report_logger.print_error("FAIL: Unable to retrieve EasyMesh SSID")
+            report_logger.print_error("FAIL: Unable to retrieve Fronthaul SSID")
             return
-        report_logger.print_success(f"PASS: EasyMesh SSID retrieved successfully: {ssid}")
+        report_logger.print_success(f"PASS: Fronthaul SSID retrieved successfully: {ssid}")
         step_index += 1
         report_logger.print_step(f"STEP {step_index}: Retrieve Fronthaul password")
         password = initialize.get_fronthaul_password("controller", "gui")
@@ -95,7 +95,7 @@ def test_client_reassociation_after_disconnection(initialize):
                 if int(disconnected_count) < int(initial_client_count):
                     report_logger.print_success("PASS: DHCP client count decreased after disconnection")
                 else:
-                    report_logger.print_error("FAIL: DHCP lease entry is still present. Reassociation will be verified independently.")
+                    report_logger.print_error(f"FAIL: DHCP lease entry is still present for {client}. Reassociation will be verified independently.")
                 step_index += 1
                 report_logger.print_step(f"STEP {step_index}: Re-enable client Wi-Fi radio")
                 initialize.set_client_radio_state(client, 1)
@@ -119,7 +119,7 @@ def test_client_reassociation_after_disconnection(initialize):
                 else:
                     report_logger.print_success(f"PASS: Client automatically reassociated with BSSID: {new_bssid}")
                 step_index += 1
-                report_logger.print_step(f"STEP {step_index}: Verify reassociation status")
+                report_logger.print_step(f"STEP {step_index}: Verify reassociation status and BSSID change for {client}")
                 if old_bssid == new_bssid:
                     report_logger.print_info("INFO: Client reassociated with the same BSSID")
                 else:
@@ -169,7 +169,7 @@ def test_client_reassociation_after_disconnection(initialize):
                     report_logger.print_error(f"FAIL: {client} cannot ping gateway IP address {gateway_ip}")
                     step_passed = False
                 else:
-                    report_logger.print_success(f"PASS: {client} successfully pinged gateway {gateway_ip}")
+                    report_logger.print_info(f"INFO: {client} can ping gateway {gateway_ip} successfully")
                 initialize.set_client_radio_state(client,1)
         if step_passed:
             report_logger.print_success(f"PASS: {', '.join(selected_clients)} successfully reassociated after disconnection without manual credential entry")

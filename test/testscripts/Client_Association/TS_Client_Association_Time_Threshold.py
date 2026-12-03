@@ -23,24 +23,22 @@ def test_client_association_association_time_threshold(initialize):
     initiating connection request, regardless of whether it associates to the Controller or one of the 3 Agents.
     """
     report_logger.print_test("Entering test_client_association_association_time_threshold")
-    ITERATIONS = 10
-    THRESHOLD = 20
     step_index = 1
     try:
+        ITERATIONS = initialize.read_from_database("test_parameters","client_association", "association_cycles")
+        THRESHOLD = initialize.read_from_database("test_parameters","client_association", "association_threshold")
         report_logger.print_step(f"STEP {step_index}: Get enabled clients and randomly select one controller client and one extender client")
         selected_clients = traffic_utils.select_wifi_clients(initialize)
         if not selected_clients:
             report_logger.print_error("FAIL: No WLAN clients available for testing")
             return
-        # STEP 2: Retrieve SSID and password
         step_index += 1
-        report_logger.print_step(f"STEP {step_index}: Retrieve EasyMesh SSID and password")
+        report_logger.print_step(f"STEP {step_index}: Retrieve Fronthaul SSID and password")
         ssid = initialize.get_ssid("controller","controller_device_index","de")
         password = initialize.get_fronthaul_password("controller","gui")
         if not ssid or not password:
             raise RuntimeError("Failed to retrieve SSID or password")
         report_logger.print_info(f"INFO: SSID: {ssid}")
-        # STEP 3: Retrieve AP radio MACs for identifying selected AP
         step_index += 1
         report_logger.print_step(f"STEP {step_index}: Retrieve Controller and Extender radio MACs")
         enabled_extenders = device_utils.get_enabled_extenders(initialize)
