@@ -38,7 +38,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-def run_tests(base_dir, test_files, cli_args=None):
+def run_tests(base_dir, test_files, cli_args=None, output_callback=None):
     cli_args = list(cli_args or [])
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     reports_path = base_dir / "Reports" / f"TestRun_{timestamp}"
@@ -56,8 +56,27 @@ def run_tests(base_dir, test_files, cli_args=None):
         f"--html={reports_path}/report.html",
         "--self-contained-html",
         "--log-cli-level=INFO",
+        *(["--color=yes"] if output_callback is not None else []),
         *cli_args,
         *(str(path) for path in test_files),
     ]
-    result = subprocess.run(pytest_command, cwd=base_dir).returncode
+    if output_callback is None:
+        result = subprocess.run(pytest_command, cwd=base_dir).returncode
+    else:
+        with subprocess.Popen(
+            pytest_command,
+            cwd=base_dir,
+            env={**os.environ, "PYTHONUNBUFFERED": "1"},
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            bufsize=1,
+        ) as process:
+            if process.stdout is None:
+                raise RuntimeError("Unable to capture pytest output")
+            for line in process.stdout:
+                output_callback(line)
+            result = process.wait()
     return result, reports_path / "report.html"

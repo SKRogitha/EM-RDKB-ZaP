@@ -34,8 +34,9 @@
 
 import io
 import os
-import pytest
+import sys
 import time
+import pytest
 from contextlib import redirect_stdout
 from html import escape
 from pathlib import Path
@@ -49,6 +50,7 @@ from packet_analyzer.protocol_validation import common_protocol_validation
 from packet_analyzer.packet_dissector import error_list
 from rdkbmeshzap.common_utils import failure_diagnostics, report_logger, test_environment_checks
 from rdkbmeshzap.framework_extensions.framework_extension import Framework_Extension
+from rdkbmeshzap.common_utils.test_report_utils import TeeOutput
 
 setup_sections = {
 	"setup_accessibility": "",
@@ -99,10 +101,9 @@ def initialize():
 @pytest.fixture(scope="session", autouse=True)
 def validate_setup_accessibility(initialize):
 	captured_output = io.StringIO()
-	with redirect_stdout(captured_output):
+	with redirect_stdout(TeeOutput(sys.stdout, captured_output)):
 		accessibility_result = test_environment_checks.validate_device_accessibility(initialize)
 	setup_sections["setup_accessibility"] = captured_output.getvalue()
-	print(setup_sections["setup_accessibility"], end="")
 	if accessibility_result is False:
 		global setup_failure
 		setup_failure = "Setup Accessibility validation failed"
@@ -114,10 +115,9 @@ def validate_setup_accessibility(initialize):
 def update_runtime_database(initialize, validate_setup_accessibility):
 	global setup_failure
 	captured_output = io.StringIO()
-	with redirect_stdout(captured_output):
+	with redirect_stdout(TeeOutput(sys.stdout, captured_output)):
 		database_update_result = test_environment_checks.retrieve_and_store_runtime_data(initialize)
 	setup_sections["database_update"] = captured_output.getvalue()
-	print(setup_sections["database_update"], end="")
 	if database_update_result is False:
 		setup_failure = "Runtime Database Configuration Update failed"
 
@@ -127,7 +127,7 @@ def verify_test_environment(initialize, update_runtime_database):
 	validation_result = True
 	failed_checks = []
 	captured_output = io.StringIO()
-	with redirect_stdout(captured_output):
+	with redirect_stdout(TeeOutput(sys.stdout, captured_output)):
 		report_logger.print_title("Test Environment Prerequisite Check")
 		try:
 			for check in (
@@ -150,7 +150,6 @@ def verify_test_environment(initialize, update_runtime_database):
 			# Release prerequisite SSH aliases before per-test connections start.
 			close_device_connections(initialize)
 	setup_sections["test_environment_check"] = captured_output.getvalue()
-	print(setup_sections["test_environment_check"], end="")
 	if validation_result is False or setup_failure:
 		failure_messages = failed_checks
 		if validation_result is False:
@@ -305,7 +304,6 @@ def pytest_runtest_makereport(item, call):
 			except Exception:
 				# Ignore this reporting error so it does not hide the test failure.
 				pass
-
 def pytest_html_results_table_html(report, data):
 	if report.when == "teardown" or (report.when == "setup" and not report.failed):
 		data.clear()
@@ -314,6 +312,7 @@ def pytest_html_results_table_html(report, data):
 	properties = getattr(report, "user_properties", [])
 	captured_output = "\n".join(value for name, value in properties if name == "captured_test_output")
 	captured_output += "\n" + "\n".join(content for section_name, content in getattr(report, "sections", []) if section_name in (f"Captured stdout {report.when}", f"Captured log {report.when}"))
+	failure_html = ""
 	if report.failed and hasattr(report, "longrepr"):
 		property_values = {
 			key: "\n".join(value for name, value in properties if name == key)
@@ -344,24 +343,38 @@ def pytest_html_results_table_html(report, data):
 			if name.startswith("failure_diagnostics_link:")
 		]
 		if diagnostics_links:
-			# Escape both link text and URL because these values are inserted into HTML.
 			links_html = "<br>".join(
-				f'<a href="{escape(url, quote=True)}">{escape(label)}</a>'
+				f'<button type="button" style="margin:4px 0;padding:4px 12px;'
+				f'border:1px solid #d9152e;border-radius:20px;'
+				f'background:linear-gradient(110deg,#f35669,#e60012);color:#fff;'
+				f'font-size:11px;font-weight:700;letter-spacing:.03em;'
+				f'text-transform:uppercase;box-shadow:0 2px 4px rgba(180,20,40,.25);'
+				f'cursor:pointer;transition:filter .15s,box-shadow .15s;" '
+				f'onmouseover="this.style.filter=\'brightness(.94)\';'
+				f'this.style.boxShadow=\'0 3px 6px rgba(180,20,40,.32)\'" '
+				f'onmouseout="this.style.filter=\'none\';'
+				f'this.style.boxShadow=\'0 2px 4px rgba(180,20,40,.25)\'" '
+				f'data-url="{escape(url, quote=True)}" '
+				f'onclick="window.open(this.dataset.url, \'_blank\')">'
+				f'{escape(label)}</button>'
 				for label, url in diagnostics_links
 			)
 			with redirect_stdout(io.StringIO()):
 				diagnostics_title = report_logger.print_title("Failure diagnostics:")
+			diagnostics_title = f'<span style="font-size:1.1em;">{diagnostics_title}</span>'
 			failure_text += f"<br><br>{diagnostics_title} {links_html}"
-		new_data.append(
+		failure_html = (
 			'<div><span style="color:red; font-weight:bold; '
 			f'white-space:pre-wrap;">{failure_text}</span></div>'
-	)
+		)
+	captured_html = ""
 	if captured_output.strip():
 		html = "<br>".join(
 			report_logger.format_report_line(line)
 			for line in captured_output.splitlines()
 		)
-		new_data.append(f"<div>{html}</div>")
+		captured_html = f"<div>{html}</div>"
+	new_data.extend(value for value in (failure_html, captured_html) if value)
 	data.clear()
 	data.extend(new_data)
 
@@ -382,7 +395,6 @@ def pytest_html_results_summary(prefix, summary, postfix):
 	prefix.append('<h2>Testbed Readiness Check</h2>')
 	for section_name, title in (
 		("setup_accessibility", "Setup Accessibility Validation"),
-		("database_update", "Runtime Database Configuration Update"),
 		("test_environment_check", "Test Environment Prerequisite Check"),
 	):
 		if not setup_sections[section_name]:
