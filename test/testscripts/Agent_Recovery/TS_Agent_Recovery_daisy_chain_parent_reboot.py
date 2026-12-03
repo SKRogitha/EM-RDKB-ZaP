@@ -30,7 +30,6 @@ def test_agent_recovery_daisy_chain_parent_reboot(initialize):
     report_logger.print_test("Entering test_agent_recovery_daisy_chain_parent_reboot")
 
     all_extenders = []
-
     try:
         # Discover all enabled extenders
         report_logger.print_step("STEP 1: Discover all enabled Extenders")
