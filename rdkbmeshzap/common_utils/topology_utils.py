@@ -36,7 +36,15 @@ SERVICE_RECOVERY_TIMEOUT = 60
 
 def get_em_services(initialize, device, service=None):
     """
-    Return configured EM service names for a device, optionally selecting one service.
+    Syntax: get_em_services(initialize, device, service=None)
+    Description: Read configured EasyMesh service names for a Controller or Extender.
+    Parameters:
+        initialize : Testbed interface used to read service names from the database.
+        device : Controller or Extender device name.
+        service : Optional service key to select a single configured service.
+    Return Value: Tuple of service names, or one service name when service is specified.
+    Raises: ValueError if the service key or device name is unsupported.
+    Example: get_em_services(initialize, "extender1")
     """
     service_parameters = {
         "ieee1905_agent": "ieee1905_agent_service",
@@ -55,8 +63,10 @@ def get_em_services(initialize, device, service=None):
             "em_controller_service",
             "em_agent_service",
         )
-    elif device == "extender" or device.startswith("extender"):
+    elif device == "extender" or re.fullmatch(r"extender\d+", device):
         service_keys = ("ieee1905_agent_service", "em_agent_service")
+    else:
+        raise ValueError(f"Unsupported EM device: {device}")
     return tuple(
         initialize.read_from_database("em_services", service_key)
         for service_key in service_keys
@@ -432,8 +442,12 @@ def extract_topology_discovery_packet_details(capture_path):
             continue
         payload = payloads[0]
         tlvs = check_tlv_presence(payload, TLV_TYPE_AL_MAC_ADDRESS)
-        if not tlvs or len(tlvs) != 1 or len(tlvs[0]) != 9:
-            raise ValueError(f"Discovery packet {index} has a missing or invalid AL MAC Address TLV")
+        if not tlvs:
+            raise ValueError(f"Discovery packet {index} is missing the AL MAC Address TLV")
+        if len(tlvs) != 1:
+            raise ValueError(f"Discovery packet {index} has {len(tlvs)} AL MAC Address TLVs; expected exactly one")
+        if len(tlvs[0]) != 9:
+            raise ValueError(f"Discovery packet {index} has an invalid AL MAC Address TLV length: {len(tlvs[0])}; expected 9")
         eth = packet[Ether]
         details.append({
             "timestamp": packet.time,
@@ -448,7 +462,13 @@ def extract_topology_discovery_packet_details(capture_path):
 
 def validate_topology_discovery_packets(discovery_details, expected_devices):
     """
-    Validate packet counts and intervals for each expected device.
+    Syntax: validate_topology_discovery_packets(discovery_details, expected_devices)
+    Description: Validate Topology Discovery packet counts, intervals, and capture coverage for each expected device.
+    Parameters:
+        discovery_details : Extracted Topology Discovery packet records with AL MACs and timestamps.
+        expected_devices : Mapping of device names to their expected AL MAC addresses.
+    Return Value: False if expected_devices is empty; otherwise None. Validation results are logged.
+    Example: validate_topology_discovery_packets(details, {"controller": "00:11:22:33:44:55"})
     """
     if not expected_devices:
         report_logger.print_error("FAIL: No enabled devices available for discovery validation")
