@@ -445,9 +445,10 @@ def extract_topology_discovery_packet_details(capture_path):
         if not tlvs:
             raise ValueError(f"Discovery packet {index} is missing the AL MAC Address TLV")
         if len(tlvs) != 1:
-            raise ValueError(f"Discovery packet {index} has {len(tlvs)} AL MAC Address TLVs; expected exactly one")
-        if len(tlvs[0]) != 9:
-            raise ValueError(f"Discovery packet {index} has an invalid AL MAC Address TLV length: {len(tlvs[0])}; expected 9")
+            raise ValueError(f"Discovery packet {index} must contain exactly one AL MAC Address TLV; found {len(tlvs)}")
+        tlv_length = int.from_bytes(tlvs[0][1:3], "big")
+        if tlv_length != 6:
+            raise ValueError(f"Discovery packet {index} AL MAC Address TLV length must be 6; found {tlv_length}")
         eth = packet[Ether]
         details.append({
             "timestamp": packet.time,
