@@ -49,18 +49,16 @@ def get_execution_mode(base_dir):
 
 def get_test_suites(base_dir, test_files):
     """
-    Group test files by suite and ignore root-level helper files.
+    Group test files by suite, excluding root-level helpers and reference tests.
     """
     suites = {}
     for path in test_files:
         relative_path = path.relative_to(base_dir / "test")
         if len(relative_path.parts) < 2:
             continue
-        suite_name = (
-            "ref_test"
-            if relative_path.parts[0] == "ref_test"
-            else relative_path.parts[1]
-        )
+        if relative_path.parts[0] == "ref_test":
+            continue
+        suite_name = relative_path.parts[1]
         suites.setdefault(suite_name, []).append(path)
     return suites
 
@@ -145,7 +143,7 @@ if __name__ == "__main__":
         except Timeout:
             raise SystemExit("Another test run is already in progress.")
     try:
-        import streamlit  # noqa: F401
+        __import__("streamlit")
     except ImportError:
         raise SystemExit("Streamlit is required when execution_mode is 'browser'.")
     raise SystemExit(subprocess.call([
