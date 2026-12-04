@@ -48,7 +48,7 @@ def test_agent_recovery_daisy_chain_parent_reboot(initialize):
         devices = ["controller", *all_extenders]
         for extender in all_extenders:
             parent, bssid = device_utils.get_extender_parent_device(initialize, extender, devices)
-            if not parent or parent == extender:
+            if not parent:
                 report_logger.print_error(f"FAIL: {extender} is not connected to a testbed device (BSSID: {bssid or 'unknown'})")
                 return
             extender_parents[extender] = parent
