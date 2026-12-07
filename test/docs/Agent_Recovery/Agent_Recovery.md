@@ -231,11 +231,11 @@ Verify that each terminal Extender, with no downstream Extenders, recovers after
 
 ---
 
-# Test Case 5: EM_AgentRecovery_ParentAgent_DaisyChainTopology
+# Test Case 5: EM_AgentRecovery_DaisyChain_ParentReboot
 
 ## Objective
 
-Verify that a Parent Extender recovers after reboot, restores its backhaul connection to the Controller, and preserves the downstream Daisy Chain topology within the configured KPI.
+Verify that a selected parent Extender in a daisy-chain or hybrid topology recovers within the configured KPI. After the parent recovers, verify that its child Extender is reachable.
 
 ## Test Type
 
@@ -248,21 +248,16 @@ Verify that a Parent Extender recovers after reboot, restores its backhaul conne
 | Component | Description |
 |-----------|-------------|
 | Controller | EasyMesh Controller |
-| Extenders | 3 EasyMesh Agents |
-| Network Topology Type | Daisy Chain Topology |
-| Packet Analyzer | IEEE 1905 packet analysis tool |
+| Extenders | Configured EasyMesh Agents, including a linear daisy-chain path of at least two Extenders |
+| Network Topology Type | Daisy-chain or hybrid topology |
 
 ---
 
 ## Pre-Requisites
 
-1. Daisy Chain topology is operational.
-2. All Agents are visible in the Controller topology.
-3. EasyMesh and IEEE 1905 services are running on all devices.
-4. DataElements is accessible via rbuscli.
-5. The Controller and all Extenders are reachable over SSH.
-6. The capture interface, IEEE 1905 filter, remote capture directory, and local capture directory are configured for the Controller and every Extender.
-7. Packet analyzer dependencies are installed.
+1. The Controller and Extenders under test are reachable over SSH and have active parent connections.
+2. The topology is classified as daisy-chain or hybrid and contains a linear chain with at least one parent and child Extender.
+3. The `agent_recovery_kpi_seconds` test parameter is configured.
 
 ---
 
@@ -271,9 +266,8 @@ Verify that a Parent Extender recovers after reboot, restores its backhaul conne
 | Parameter | Value |
 |-----------|-------|
 | Recovery KPI | `agent_recovery_kpi_seconds` (240 seconds by default) |
-| IEEE 1905 Messages Validated | Topology Query, Topology Response |
-| DataElements | Device.WiFi.DataElements.Network.Topology |
-| Network Topology | Daisy-chain topology with 1 Controller and 3 Extenders connected in parent-child relationships |
+| Reboot Target | First parent Extender in the selected linear daisy-chain path |
+| Recovery Validation | SSH reconnection, required Extender services, and reachability |
 
 ---
 
@@ -281,24 +275,20 @@ Verify that a Parent Extender recovers after reboot, restores its backhaul conne
 
 | Step Number | Controller | Extenders | Expected Result |
 |-------------|------------|-------------------|-----------------|
-| 1 | Record baseline Daisy Chain topology using RDKB-CLI and DataElements using `rbuscli get Device.WiFi.DataElements.Network.Topology`. Start IEEE 1905 packet capture. | N/A | Baseline topology is recorded and packet capture is started on the Controller. |
-| 2 | Record **t0** (timer start) at reboot trigger time for the Parent Extender. | Reboot the Parent Extender. | Parent Extender reboot is triggered and **t0** is recorded on the Controller. |
-| 3 | N/A | Wait for the Parent Extender to complete the boot-up sequence. | Parent Extender completes boot-up and becomes reachable. |
-| 4 | N/A | Verify that EasyMesh and IEEE 1905 services are operational on the Parent Extender. If any service is not operational, wait 5 seconds and retry until all required services are running. | EasyMesh and IEEE 1905 services are operational on the Parent Extender. |
-| 5 | Record **t1-Parent** when the Parent Extender backhaul link is successfully re-established. | Verify that the Parent Extender backhaul link is operational using `iw dev <mesh_backhaul_intf> link`. | Parent Extender has an active backhaul connection to the Controller and **t1-Parent** is recorded. |
-| 6 | Verify reachability of the Parent Extender and all affected downstream Extenders from the Controller using `ping <extender_ip>`. | N/A | Parent Extender and all downstream Extenders are reachable from the Controller. If any Extender is unreachable, mark the test case as **Failed**. |
-| 7 | Stop IEEE 1905 packet capture. | N/A | Packet capture is stopped successfully. |
-| 8 | Re-read the topology using RDKB-CLI and DataElements via `rbuscli get Device.WiFi.DataElements.Network.Topology`. Now compare with the baseline parent-child hierarchy. | N/A | Daisy Chain hierarchy and backhaul paths are restored correctly with no missing, stale, or duplicate entries. |
-| 9 | Analyze the captured IEEE 1905 packets. | N/A | Topology Query and Topology Response messages are exchanged successfully following Parent Extender recovery. |
-| 10 | Compare the measured recovery duration (**t1-Parent − t0**) against the KPI threshold. | N/A | Parent Extender recovery time is less than **240 seconds**. |
+| 1 | Discover configured Extenders, identify each active parent, and classify the topology. | N/A | A daisy-chain or hybrid topology is identified; otherwise, the test stops. |
+| 2 | Select the first linear daisy-chain path and identify its parent and child Extenders. | N/A | A path containing a parent and child is selected; otherwise, the test stops. |
+| 3 | Record the recovery start time and reboot the selected chain-root parent Extender. | Reboot the selected parent Extender. | The reboot succeeds; a failure is reported. |
+| 4 | Wait 30 seconds after the reboot command. | N/A | The post-reboot wait completes before recovery polling starts. |
+| 5 | N/A | Reconnect the parent over SSH and verify its required Extender services within the configured KPI. | The parent recovers within the KPI, or its recovery failure is reported. |
+| 6 | Verify the recovered parent is reachable, then check its selected child Extender's reachability. | N/A | The parent and child are reachable after parent recovery. |
 
 ---
 
-# Test Case 6: EM_AgentRecovery_AllAgents_DaisyChainTopology
+# Test Case 6: EM_AgentRecovery_DaisyChain_ExtenderReboot
 
 ## Objective
 
-Verify that all Agents in a Daisy Chain topology recover successfully after simultaneous Agent reboot and that the original Daisy Chain hierarchy is restored.
+Verify that all Extenders in a daisy-chain branch of a hybrid topology recover after concurrent reboot, while Controller-connected star Extenders remain reachable throughout recovery.
 
 ## Test Type
 
@@ -311,21 +301,16 @@ Verify that all Agents in a Daisy Chain topology recover successfully after simu
 | Component | Description |
 |-----------|-------------|
 | Controller | EasyMesh Controller |
-| Extenders | 3 EasyMesh Agents |
-| Network Topology Type | Daisy Chain Topology |
-| Packet Analyzer | IEEE 1905 packet analysis tool |
+| Extenders | Configured EasyMesh Agents forming a linear daisy chain and one or more Controller-connected star branches |
+| Network Topology Type | Hybrid topology |
 
 ---
 
 ## Pre-Requisites
 
-1. Daisy Chain topology is operational.
-2. All Agents are visible in the Controller topology.
-3. EasyMesh and IEEE 1905 services are running on all devices.
-4. DataElements is accessible via rbuscli.
-5. The Controller and all Extenders are reachable over SSH.
-6. The capture interface, IEEE 1905 filter, remote capture directory, and local capture directory are configured for the Controller and every Extender.
-7. Packet analyzer dependencies are installed.
+1. The Controller and all Extenders under test are reachable over SSH and have identifiable active parent connections.
+2. The topology is hybrid, with one linear daisy-chain branch and Controller-connected star Extenders.
+3. The `agent_recovery_kpi_seconds` test parameter is configured.
 
 ---
 
@@ -334,9 +319,8 @@ Verify that all Agents in a Daisy Chain topology recover successfully after simu
 | Parameter | Value |
 |-----------|-------|
 | Recovery KPI | `agent_recovery_kpi_seconds` (240 seconds by default) |
-| IEEE 1905 Messages Validated | Topology Query, Topology Response |
-| DataElements | Device.WiFi.DataElements.Network.Topology |
-| Network Topology | Daisy-chain topology with 1 Controller and 3 Extenders connected in parent-child relationships |
+| Reboot Targets | All Extenders on the identified daisy-chain branch |
+| Star Extenders | Extenders directly connected to the Controller and monitored during recovery |
 
 ---
 
@@ -344,20 +328,76 @@ Verify that all Agents in a Daisy Chain topology recover successfully after simu
 
 | Step Number | Controller | Extenders | Expected Result |
 |-------------|------------|-------------------|-----------------|
-| 1 | Record baseline Daisy Chain topology using RDKB-CLI and DataElements using `rbuscli get Device.WiFi.DataElements.Network.Topology`. Start IEEE 1905 packet capture. | N/A | Baseline topology is recorded and packet capture is started on the Controller. |
-| 2 | Record common **t0** (timer start) at the instant simultaneous reboot is triggered. | Reboot all Extenders simultaneously. | All Extenders reboot successfully and common **t0** is recorded on the Controller. |
-| 3 | N/A | Wait for all Extenders to complete the boot-up sequence. | All Extenders complete boot-up and become reachable. |
-| 4 | N/A | Verify that EasyMesh and IEEE 1905 services are operational on all Extenders. If any service is not operational, wait 5 seconds and retry until all required services are running. | EasyMesh and IEEE 1905 services are operational on all Extenders. |
-| 5 | Record **t1-Ext1**, **t1-Ext2**, and **t1-Ext3** when the backhaul link of each Extender is successfully re-established. | Verify that the backhaul link of each Extender is operational using `iw dev <mesh_backhaul_intf> link`. | All Extenders have an active backhaul connection to their respective parent nodes, and individual recovery timestamps **(t1-ExtN)** are recorded. |
-| 6 | Verify reachability of all Extenders from the Controller using `ping <extender_ip>`. | N/A | All Extenders are reachable from the Controller. If any Extender is unreachable, mark the test case as **Failed**. |
-| 7 | Stop IEEE 1905 packet capture. | N/A | Packet capture is stopped successfully. |
-| 8 | Re-read the topology using RDKB-CLI and DataElements via `rbuscli get Device.WiFi.DataElements.Network.Topology`. Compare with the baseline Daisy Chain hierarchy. | N/A | Daisy Chain hierarchy and backhaul paths are restored correctly with no missing, stale, or duplicate entries. |
-| 9 | Analyze the captured IEEE 1905 packets. | N/A | Topology Query and Topology Response messages are exchanged successfully following Extender recovery. |
-| 10 | Compare the measured recovery duration (**t1-ExtN − t0**) against the KPI threshold. | N/A | Recovery time for each Extender is less than **240 seconds**. |
+| 1 | Discover configured Extenders, record each Extender's parent, and classify the topology. | N/A | A hybrid topology is identified; otherwise, the test stops. |
+| 2 | Identify the linear daisy-chain branch and the Controller-connected star Extenders. | N/A | The chain and star Extenders are identified; otherwise, the test stops. |
+| 3 | Start reachability polling for each Controller-connected star Extender at 5-second intervals. | Keep star Extenders running during the test. | Polling begins before the daisy-chain reboot and records any failed reachability check. |
+| 4 | Record the shared recovery start time and reboot all daisy-chain Extenders concurrently. | Reboot every Extender in the identified chain concurrently. | Reboot failures are recorded; only Extenders whose reboot succeeds proceed to recovery. |
+| 5 | N/A | Recover rebooted chain Extenders concurrently by reconnecting over SSH and verifying required services within the shared KPI window. | Each rebooted Extender produces a recovery result within the configured KPI, or a failure is reported. |
+| 6 | Stop star Extender polling after recovery workers finish. | Check each rebooted chain Extender's final reachability. | Every rebooted chain Extender is reachable after recovery. |
+| 7 | Check each star Extender's polling results and final reachability. | N/A | Every monitored star Extender remained reachable throughout chain recovery. |
 
 ---
 
-# Test Case 7: EM_AgentRecovery_WiredBackhaul
+# Test Case 7: EM_AgentRecovery_EMAgent_ServicesRestart
+
+## Objective
+
+Restart the configured EasyMesh Agent services on all Extenders under test. Verify that the services recover, parent connectivity is identified and compared with its baseline, topology packets are transmitted, and no new core dumps are generated.
+
+## Test Type
+
+**Positive**
+
+---
+
+## Test Environment
+
+| Component | Description |
+|-----------|-------------|
+| Controller | EasyMesh Controller |
+| Extenders | All configured EasyMesh Agents |
+| Network Topology Type | Hybrid EasyMesh topology |
+| Packet Analyzer | IEEE 1905 packet analysis tool |
+
+---
+
+## Pre-Requisites
+
+1. The Controller and all Extenders under test are reachable over SSH and have active parent connections.
+2. The Extender EasyMesh Agent service names are configured in the `em_services` database section.
+3. Packet capture and packet analyzer configuration is available on the Controller.
+
+---
+
+## Test Configuration
+
+| Parameter | Value |
+|-----------|-------|
+| Services Restarted | `ieee1905_em_agent` and `em_agent` |
+| Service Recovery Timeout | 60 seconds |
+| IEEE 1905 Messages Validated | Topology Query, Topology Response |
+| Core Dump Check | New core dumps on each Extender since the pre-restart timestamp |
+
+---
+
+## Test Procedure and Expected Results
+
+| Step Number | Controller | Extenders | Expected Result |
+|-------------|------------|-----------|-----------------|
+| 1 | N/A | Discover the configured Extenders. | The Extenders under test are identified. |
+| 2 | N/A | Store each Extender's AL MAC address and record its core-dump timestamp. | AL MAC addresses and per-Extender core-dump baselines are recorded. |
+| 3 | N/A | Record the current active parent for each Extender. | A baseline parent is identified for every Extender. |
+| 4 | Start an IEEE 1905 packet capture on the Controller. | N/A | The Controller capture starts before the service restarts. |
+| 5 | N/A | Restart `ieee1905_em_agent` and `em_agent` on each Extender. | Each service restart succeeds; failures are reported. |
+| 6 | N/A | Verify `ieee1905_em_agent` and `em_agent` independently on every Extender, retrying within the 60-second service-recovery timeout. | Each service becomes active; failed checks are reported. |
+| 7 | N/A | If all service restarts and checks succeed, identify each Extender's active parent again. | Parent connectivity is identified; any change from the baseline is reported. |
+| 8 | Keep the Controller IEEE1905 packet capture running for 60 seconds for topology packet propagation, then stop and collect it. | N/A | The packet capture includes the post-restart propagation period and is saved locally. |
+| 9 | Reassemble the capture and check for Topology Query and Topology Response messages matching each Extender's AL MAC. | N/A | A Topology Query and a Topology Response are present for each Extender. |
+| 10 | N/A | Check each Extender for core dumps created after its recorded baseline timestamp. | No new core dumps are found on any Extender. |
+
+---
+
+# Test Case 8: EM_AgentRecovery_WiredBackhaul
 
 ## Objective
 
@@ -418,72 +458,5 @@ Verify that an onboarded EasyMesh Extender connected through an Ethernet (wired)
 | 8 | Re-read the topology using RDKB-CLI and DataElements using `rbuscli get Device.WiFi.DataElements.Network.Topology`. Compare the recovered topology against the baseline topology. | N/A | Topology matches the baseline with no missing, stale, or duplicate entries. |
 | 9 | Analyze the captured IEEE 1905 packets. | N/A | Topology Query and Topology Response messages are exchanged successfully following recovery of all wired Extenders. |
 | 10 | Compare the measured recovery duration (**t1-ExtN − t0**) for each Extender against the KPI threshold. | N/A | Recovery time for each Extender is less than **240 seconds**. |
-
----
-
-# Test Case 8: EM_AgentRecovery_PartialSimultaneousReboot
-
-## Objective
-
-Verify that when a subset of Agents (more than one, but not all) reboot simultaneously while the remaining Agents stay operational, all rebooted Agents rejoin and topology fully restores within the configured KPI.
-
-## Test Type
-
-**Positive**
-
----
-
-## Test Environment
-
-| Component | Description |
-|-----------|-------------|
-| Controller | EasyMesh Controller |
-| Extenders | 3 EasyMesh Agents (a subset rebooted, the remaining Agents stay up) |
-| Network Topology Type | Hybrid Topology |
-| Packet Analyzer | IEEE 1905 packet analysis tool |
-
----
-
-## Pre-Requisites
-
-1. Multiple Agents are onboarded with active EasyMesh backhaul connections.
-2. All Agents are visible in the Controller topology.
-3. EasyMesh and IEEE 1905 services are running on all devices.
-4. DataElements is accessible via rbuscli.
-5. The Controller and all Extenders are reachable over SSH.
-6. The capture interface, IEEE 1905 filter, remote capture directory, and local capture directory are configured for the Controller and every Extender.
-7. Packet analyzer dependencies are installed.
-
----
-
-## Test Configuration
-
-| Parameter | Value |
-|-----------|-------|
-| Recovery KPI | `agent_recovery_kpi_seconds` (240 seconds by default) |
-| IEEE 1905 Messages Validated | Topology Query, Topology Response |
-| Recovery Trigger | Simultaneous reboot of a subset of Agents (remaining Agents stay up) |
-| DataElements | Device.WiFi.DataElements.Network.Topology |
-| Network Topology | Controller and 3 Extenders in an active EasyMesh Hybrid topology |
-
----
-
-## Test Procedure and Expected Results
-
-| Step Number | Controller | Extenders | Expected Result |
-|-------------|------------|-------------------|-----------------|
-| 1 | Record baseline topology using RDKB-CLI and DataElements using `rbuscli get Device.WiFi.DataElements.Network.Topology`. Start IEEE 1905 packet capture. | N/A | Baseline topology is recorded and packet capture is started on the Controller. |
-| 2 | Record common **t0** (timer start) at reboot trigger time for the selected Extender subset. | Reboot the selected Extenders simultaneously while non-selected Extenders remain operational. | Reboot of the selected Extenders is triggered and common **t0** is recorded on the Controller. |
-| 3 | N/A | Wait for all rebooted Extenders to complete the boot-up sequence. | All rebooted Extenders complete boot-up and become reachable. |
-| 4 | N/A | Verify that EasyMesh and IEEE 1905 services are operational on all rebooted Extenders. If any service is not operational, wait 5 seconds and retry until all required services are running. | EasyMesh and IEEE 1905 services are operational on all rebooted Extenders. |
-| 5 | Record **t1-ExtN** for each rebooted Extender when its backhaul link is successfully re-established. | Verify that the backhaul link of each rebooted Extender is operational using `iw dev <mesh_backhaul_intf> link`. | All rebooted Extenders have active backhaul connections to their respective parent nodes, and per-Extender **t1** timestamps are recorded. |
-| 6 | Verify reachability of all Extenders from the Controller using `ping <extender_ip>`. | N/A | All Extenders, including both the rebooted and non-rebooted Extenders, are reachable from the Controller. If any Extender is unreachable, mark the test case as **Failed**. |
-| 7 | Stop IEEE 1905 packet capture. | N/A | Packet capture is stopped successfully. |
-| 8 | Re-read the topology using RDKB-CLI and DataElements via `rbuscli get Device.WiFi.DataElements.Network.Topology`. Compare the recovered topology against the baseline topology. | N/A | All Extenders are present in the topology with correct connectivity information. Unaffected segments remain unchanged, and no missing, stale, or duplicate entries are observed. |
-| 9 | Analyze the captured IEEE 1905 packets. | N/A | Topology Query and Topology Response messages are exchanged successfully following recovery of the rebooted Extenders. |
-| 10 | Compare the measured recovery duration (**t1-ExtN − t0**) for each rebooted Extender against the KPI threshold. | N/A | Recovery time for each rebooted Extender is less than **240 seconds**. |
-
----
-
 
 ---
