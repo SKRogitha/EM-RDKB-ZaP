@@ -15,6 +15,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import math
 import time
 from packet_analyzer.ieee1905_utils import *
 from packet_analyzer.packet_dissector import *
@@ -25,6 +26,8 @@ REBOOT_CYCLES = 5
 
 # Interval in seconds between retry attempts.
 RETRY_INTERVAL_SECONDS = 5
+# Maximum allowed service shutdown time after reboot.
+MAX_SERVICE_STOP_TIME_SECONDS = 120
 
 def get_recovery_kpi(initialize, recovery_type="controller"):
     """
@@ -67,6 +70,47 @@ def print_recovery_summary(extenders, recovered_extenders, step="STEP 3", scope=
                 report_logger.print_error(f"FAIL: {extender} did not meet the recovery criteria in cycle {failure_cycle}")
             else:
                 report_logger.print_error(f"FAIL: {extender} did not meet the recovery criteria {scope}")
+
+def validate_service_stop_duration_after_reboot(initialize, device, reboot_started_at):
+    """
+    Syntax: validate_service_stop_duration_after_reboot(initialize, device, reboot_started_at)
+    Description: Check that device services stopped within two minutes of the reboot command.
+    Parameters:
+        initialize : Testbed interface.
+        device : Device name.
+        reboot_started_at : Monotonic timestamp recorded when the reboot command was issued.
+    Return Value: True when the stop duration is within two minutes; otherwise False.
+    Example: validate_service_stop_duration_after_reboot(initialize, "extender1", started_at)
+    """
+    if (
+        isinstance(reboot_started_at, bool)
+        or not isinstance(reboot_started_at, (int, float))
+        or not math.isfinite(reboot_started_at)
+    ):
+        report_logger.print_error(f"FAIL: {device} reboot start time is invalid")
+        return False
+    uptime_seconds = initialize.get_device_uptime(device, method="cli")
+    # Reject invalid uptime readings before calculating the shutdown duration.
+    if isinstance(uptime_seconds, bool) or not isinstance(uptime_seconds, (int, float)):
+        report_logger.print_error(f"FAIL: {device} uptime reading is not a number")
+        return False
+    if not math.isfinite(uptime_seconds) or uptime_seconds < 0:
+        report_logger.print_error(f"FAIL: {device} uptime reading is invalid")
+        return False
+    elapsed_since_reboot = time.monotonic() - reboot_started_at
+    if elapsed_since_reboot < 0:
+        report_logger.print_error(f"FAIL: {device} reboot timestamp is in the future")
+        return False
+    # Subtract time since boot from total elapsed time to estimate shutdown time.
+    service_stop_time = elapsed_since_reboot - uptime_seconds
+    if service_stop_time < 0:
+        service_stop_time = 0
+    # Fail only when the estimated shutdown takes more than two minutes.
+    if service_stop_time > MAX_SERVICE_STOP_TIME_SECONDS:
+        report_logger.print_error(f"FAIL: {device} services took {service_stop_time:.1f}s to stop (limit: {MAX_SERVICE_STOP_TIME_SECONDS}s)")
+        return False
+    report_logger.print_info(f"INFO: {device} services stopped in {service_stop_time:.1f}s (limit: {MAX_SERVICE_STOP_TIME_SECONDS}s)")
+    return True
 
 def reconnect_device(initialize, device, started_at=None, recovery_type="controller"):
     """
@@ -112,6 +156,9 @@ def reconnect_device(initialize, device, started_at=None, recovery_type="control
             continue
         if time.monotonic() >= deadline:
             break
+        # Enforce the shutdown-time limit when the reboot start time is known.
+        if started_at is not None and not validate_service_stop_duration_after_reboot(initialize, device, started_at):
+            return False
         report_logger.print_success(f"PASS: {device} connection restored on attempt {attempt}")
         return True
     report_logger.print_error(f"FAIL: {device}: could not reconnect within {recovery_kpi} seconds")

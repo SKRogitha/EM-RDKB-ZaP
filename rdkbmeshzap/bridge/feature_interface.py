@@ -764,3 +764,11 @@ class FeatureInterface(FeatureInterfaceModules):
         zi_logger.print_context()
         iface_obj = self.get_feature_interface_module_object(method)
         return iface_obj.view_file(device, file_path)
+
+    def get_device_uptime(self, device: str, method: str = 'cli') -> float:
+        """
+        Get device uptime in seconds.
+        """
+        zi_logger.print_context()
+        iface_obj = self.get_feature_interface_module_object(method)
+        return iface_obj.get_device_uptime(device)
