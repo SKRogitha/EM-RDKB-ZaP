@@ -38,6 +38,8 @@ import time
 from datetime import datetime
 from rdkbmeshzap.common_utils import report_logger
 
+ASSOCIATION_TIME_THRESHOLD = 20  # seconds
+
 def remove_and_connect_client(initialize, client, ssid, password):
     """
     Syntax: remove_and_connect_client(initialize, client, ssid, password)

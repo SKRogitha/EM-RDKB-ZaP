@@ -26,7 +26,7 @@ def test_client_association_association_time_threshold(initialize):
     step_index = 1
     try:
         ITERATIONS = initialize.read_from_database("test_parameters","client_association", "association_cycles")
-        THRESHOLD = initialize.read_from_database("test_parameters","client_association", "association_threshold")
+        THRESHOLD = client_utils.ASSOCIATION_TIME_THRESHOLD
         report_logger.print_step(f"STEP {step_index}: Get enabled clients and randomly select one controller client and one extender client")
         selected_clients = traffic_utils.select_wifi_clients(initialize)
         if not selected_clients:
