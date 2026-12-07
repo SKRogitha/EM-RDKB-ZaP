@@ -277,7 +277,7 @@ Verify that a selected parent Extender in a daisy-chain or hybrid topology recov
 |-------------|------------|-------------------|-----------------|
 | 1 | Discover configured Extenders, identify each active parent, and classify the topology. | N/A | A daisy-chain or hybrid topology is identified; otherwise, the test stops. |
 | 2 | Select the first linear daisy-chain path and identify its parent and child Extenders. | N/A | A path containing a parent and child is selected; otherwise, the test stops. |
-| 3 | Record the recovery start time and reboot the selected chain-root parent Extender. | Reboot the selected parent Extender. | The reboot succeeds; a failure is reported. |
+| 3 | Record the recovery start time and reboot the selected chain-root parent Extender. | Reboot the selected parent Extender. | The reboot succeeds or a failure is reported. |
 | 4 | Wait 30 seconds after the reboot command. | N/A | The post-reboot wait completes before recovery polling starts. |
 | 5 | N/A | Reconnect the parent over SSH and verify its required Extender services within the configured KPI. | The parent recovers within the KPI, or its recovery failure is reported. |
 | 6 | Verify the recovered parent is reachable, then check its selected child Extender's reachability. | N/A | The parent and child are reachable after parent recovery. |
