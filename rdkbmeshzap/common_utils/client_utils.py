@@ -282,3 +282,23 @@ def connect_client_without_bssid(initialize,client,ssid,password,threshold=10,ti
     except Exception as e:
         result["reason"] = str(e)
     return result
+
+def get_client_association_status(initialize, client):
+    """
+    Syntax: get_client_association_status(initialize, client)
+    Description: Retrieve the association status of a Wi-Fi client device.
+    Parameters: initialize - Testbed interface,
+                client - Client device name.
+    Return Value: The associated BSSID if the client is associated; otherwise, "Not associated".
+    Example: get_client_association_status(initialize, "controller_wlan_client_1")
+    """
+    wlan_iface = initialize.read_from_database(client, "data_iface")
+    association_status =initialize.get_iw_dev_link_info(client, wlan_iface)
+    for line in association_status.splitlines():
+            if "Connected to" in line:
+                bssid = line.split("Connected to")[1].strip()
+                report_logger.print_info(f"INFO: {client} is associated with BSSID: {bssid}")
+                return bssid
+    else:
+        report_logger.print_info(f"INFO: {client} is not associated with any BSSID")
+        return "Not associated"

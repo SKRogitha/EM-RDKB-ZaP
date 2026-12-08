@@ -55,7 +55,7 @@ def test_client_association_disassociation_event(initialize):
             return False
         else:
             report_logger.print_info(f"MAC address of the client {client}: {client_mac}")
-        association_status = initialize.get_association_status(client,'cli')
+        association_status = client_utils.get_client_association_status(initialize, client)
         if association_status == initialize.read_from_database('controller', '2g_radio_mac') or association_status == initialize.read_from_database('controller', '5g_radio_mac') or association_status == initialize.read_from_database('controller', '6g_radio_mac'):
             report_logger.print_success(f"PASS: {client} is already associated with the Controller with BSSID: {association_status}")
         else:

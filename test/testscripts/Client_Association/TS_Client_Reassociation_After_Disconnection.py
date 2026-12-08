@@ -50,14 +50,14 @@ def test_client_reassociation_after_disconnection(initialize):
         step_passed = True
         for client in selected_clients:
             report_logger.print_info(f"INFO: Verifying initial association for {client}")
-            old_bssid = initialize.get_association_status(client, "cli")
+            old_bssid = client_utils.get_client_association_status(initialize, client)
             if not old_bssid or old_bssid == "Not associated":
                 report_logger.print_info(f"INFO: {client} is not initially associated.Attempting initial connection.")
                 if not client_utils.remove_and_connect_client(
                         initialize, client, ssid, password):
                     report_logger.print_error(f"FAIL: Failed to establish initial connection for {client}")
                 time.sleep(5)
-                old_bssid = initialize.get_association_status(client, "cli")
+                old_bssid = client_utils.get_client_association_status(initialize, client)
                 if not old_bssid or old_bssid == "Not associated":
                     report_logger.print_error(f" FAIL: {client} failed to associate after initial connection")
                     step_passed = False
@@ -80,7 +80,7 @@ def test_client_reassociation_after_disconnection(initialize):
                 report_logger.print_info(f"INFO:Wi-Fi radio disabled on {client}")
                 step_index += 1
                 report_logger.print_step(f"STEP {step_index}: Verify {client} disconnection")
-                association_status = initialize.get_association_status(client, "cli")
+                association_status = client_utils.get_client_association_status(initialize, client)
                 if association_status and association_status != "Not associated":
                     report_logger.print_error(f"FAIL: {client} still associated after Wi-Fi disable: {association_status}")
                     step_passed = False
@@ -107,7 +107,7 @@ def test_client_reassociation_after_disconnection(initialize):
                 reassociation_timeout = 30
                 elapsed_time = 0
                 while elapsed_time < reassociation_timeout:
-                    association_status = initialize.get_association_status(client, "cli")
+                    association_status = client_utils.get_client_association_status(initialize, client)
                     if (association_status and association_status != "Not associated"):
                         new_bssid = association_status
                         break

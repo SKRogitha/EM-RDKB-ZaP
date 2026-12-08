@@ -17,7 +17,7 @@
 
 import pytest
 import time
-from rdkbmeshzap.common_utils import device_utils, report_logger
+from rdkbmeshzap.common_utils import client_utils, device_utils, report_logger
 
 def test_client_association_authentication_incorrect_credentials(initialize):
     """
@@ -68,7 +68,7 @@ def test_client_association_authentication_incorrect_credentials(initialize):
                     report_logger.print_info(f"INFO: Connection attempt via {radio} was rejected: {e}")
                 time.sleep(10)
                 try:
-                    associated_mac = initialize.get_association_status(client, "cli")
+                    associated_mac = client_utils.get_client_association_status(initialize, client)
                     associated_mac = (associated_mac or "").strip()
                     if associated_mac.lower() == bssid.lower():
                         report_logger.print_error(f"FAIL: {client} associated with {radio} radio ({bssid}) using incorrect credentials")
