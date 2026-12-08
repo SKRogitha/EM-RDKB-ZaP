@@ -109,10 +109,13 @@ def validate_service_stop_duration_after_reboot(initialize, device, reboot_start
         return False
     # Use the earliest possible sample time so query latency cannot inflate the estimate.
     service_stop_time = uptime_query_started_at - reboot_started_at - uptime_seconds
+    latest_estimate = uptime_query_finished_at - reboot_started_at - uptime_seconds
     if service_stop_time > MAX_SERVICE_STOP_TIME_SECONDS:
         report_logger.print_error(f"FAIL: {device} services took at least {service_stop_time:.1f}s to stop (limit: {MAX_SERVICE_STOP_TIME_SECONDS}s)")
         return False
-    latest_estimate = uptime_query_finished_at - reboot_started_at - uptime_seconds
+    if latest_estimate > MAX_SERVICE_STOP_TIME_SECONDS:
+        report_logger.print_error(f"FAIL: {device} service-stop duration is uncertain due to uptime-query latency (estimate: {service_stop_time:.1f}-{latest_estimate:.1f}s; limit: {MAX_SERVICE_STOP_TIME_SECONDS}s)")
+        return False
     report_logger.print_info(f"INFO: {device} services stopped in approximately {service_stop_time:.1f}-{latest_estimate:.1f}s (limit: {MAX_SERVICE_STOP_TIME_SECONDS}s)")
     return True
 
