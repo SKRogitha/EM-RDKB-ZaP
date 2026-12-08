@@ -79,8 +79,9 @@ def test_client_association_disassociation_event(initialize):
             report_logger.print_info(f"INFO: Attempting to disconnect {client} from the Controller (Attempt {i})")
             initialize.disconnect_wifi_client(client)
             time.sleep(30)  # Wait for a few seconds to allow the disassociation event to be processed
+            step_index += 1
             report_logger.print_step(f"Step {step_index}: Checking if {client} is already associated with the Controller if not, connect it to the Fronthaul SSID")
-            association_status_after_disconnection = initialize.get_association_status(client,'cli')
+            association_status_after_disconnection = client_utils.get_client_association_status(initialize, client)
             if association_status_after_disconnection == "Not associated":
                 report_logger.print_success(f"PASS: {client} successfully disconnected from the Controller")
                 break
@@ -96,11 +97,9 @@ def test_client_association_disassociation_event(initialize):
         step_index += 1
         report_logger.print_step(f"Step {step_index}: Analyze the captured packets to verify the presence of a Topology Notification message with a Client Association Event")
         pcap_local_dir = initialize.read_from_database("controller", "pcap_local_dir")
-        report_logger.print_info(f"INFO: Captured pcap file is located at {pcap_local_dir}/{capture_name}")        
         pcap_path = f"{pcap_local_dir}/{capture_name}"
         reassembled = reassemble_packets(pcap_path)
-        report_logger.print_info(f"INFO: Reassembled packets from the captured pcap file at {pcap_path}")
-        packet_analyzer(pcap_path, initialize, controller_al_mac)
+        step_index += 1
         message_tlv_mapping = {MSG_TYPE_TOPOLOGY_NOTIFICATION: TLV_TYPE_CLIENT_ASSOCIATION_EVENT,
                             MSG_TYPE_CLIENT_DISASSOCIATION_STATS: TLV_TYPE_STA_MAC_ADDRESS_TYPE}
         for msg_type, tlv_type in message_tlv_mapping.items():
@@ -122,7 +121,7 @@ def test_client_association_disassociation_event(initialize):
             report_logger.print_success(f"PASS: Found {len(tlvs)} TLV(s) of type {tlv_name} as expected")
             # Verify client MAC address in Disassociation Stats message
             if msg_type == MSG_TYPE_CLIENT_DISASSOCIATION_STATS:
-                report_logger.print_step("Verifying client MAC address in STA MAC Address Type TLV")
+                report_logger.print_step(f"Step {step_index}: Verifying client MAC address in STA MAC Address Type TLV")
                 sta_mac_addresses = []
                 for tlv in tlvs:
                     if len(tlv) != 9 or tlv[1:3] != b'\x00\x06':
@@ -133,7 +132,7 @@ def test_client_association_disassociation_event(initialize):
                 if client_mac.lower() not in [mac.lower() for mac in sta_mac_addresses]:
                     report_logger.print_error(f"FAIL: Selected client MAC {client_mac} not found in captured TLV")
                     return False
-                report_logger.print_success(f"PASS: Captured STA MAC matches selected client MAC {client_mac}")
+                report_logger.print_success(f"PASS: Captured STA MAC matches selected client MAC {client_mac}")   
         return True
     finally:
         report_logger.print_test("Exiting test_client_association_disassociation_event")

@@ -32,13 +32,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import re
-import shlex
 import time
 from datetime import datetime
 from rdkbmeshzap.common_utils import report_logger
 
-ASSOCIATION_TIME_THRESHOLD = 20  # seconds
+ASSOCIATION_TIME_THRESHOLD = 20  # Maximum acceptable association time in seconds
 
 def remove_and_connect_client(initialize, client, ssid, password):
     """
@@ -182,7 +180,7 @@ def verify_repeated_association_cycles(initialize,client,ssid,password,total_cyc
             initialize.remove_all_wifi_connections(client)
             time.sleep(disconnection_wait)
             # STEP 5: Verify disconnection
-            association_mac = initialize.get_association_status(client, "cli")
+            association_mac = get_client_association_status(initialize,client)
             if association_mac != "Not associated":
                 raise Exception(f"Client still associated after disconnect: {association_mac}")
             results["success"] += 1
@@ -254,7 +252,7 @@ def connect_client_without_bssid(initialize,client,ssid,password,threshold=10,ti
         initialize.connect_client_to_ssid(client,ssid,password,None)
         # Wait until association is confirmed
         while time.monotonic() - start_time < timeout:
-            associated_bssid = initialize.get_association_status(client, "cli")
+            associated_bssid = get_client_association_status(initialize, client)
             if associated_bssid and associated_bssid != "Not associated":
                 result["associated_bssid"] = associated_bssid
                 result["association_time"] = round(time.monotonic() - start_time, 3)
@@ -296,9 +294,8 @@ def get_client_association_status(initialize, client):
     association_status =initialize.get_iw_dev_link_info(client, wlan_iface)
     for line in association_status.splitlines():
             if "Connected to" in line:
-                bssid = line.split("Connected to")[1].strip()
+                bssid = line.split("Connected to", 1)[1].split()[0]
                 report_logger.print_info(f"INFO: {client} is associated with BSSID: {bssid}")
                 return bssid
     else:
-        report_logger.print_info(f"INFO: {client} is not associated with any BSSID")
         return "Not associated"

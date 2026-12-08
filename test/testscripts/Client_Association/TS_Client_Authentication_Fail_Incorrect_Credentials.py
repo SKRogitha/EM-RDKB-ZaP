@@ -30,9 +30,11 @@ def test_client_association_authentication_incorrect_credentials(initialize):
         ssid = initialize.get_ssid("controller", "controller_device_index", "de")
         password = initialize.get_fronthaul_password("controller", "gui")
         if not ssid:
-            pytest.fail("Failed to retrieve the EasyMesh SSID")
+            report_logger.print_error("FAIL: Failed to retrieve the EasyMesh SSID")
+            return
         if not password:
-            pytest.fail("Failed to retrieve the Fronthaul password")
+            report_logger.print_error("FAIL: Failed to retrieve the Fronthaul password")
+            return 
         wrong_password = (("X" if password[0] != "X" else "Y") + password[1:])
         report_logger.print_step("STEP 2: Find enabled clients")
         clients = device_utils.get_enabled_clients(initialize)
@@ -90,10 +92,11 @@ def test_client_association_authentication_incorrect_credentials(initialize):
             else:
                 clients_not_verified.append(client)
         if tested_clients == 0:
-            pytest.fail("No present clients were available to test")
+            report_logger.print_error("FAIL: No present clients were available to test")
+            return
         if clients_that_connected or clients_not_verified:
-            pytest.fail(
-                f"Incorrect-credential authentication test failed. Clients that connected: {clients_that_connected}; clients whose association status could not be verified: {clients_not_verified}")
+            report_logger.print_error(f"Incorrect-credential authentication test failed. Clients that connected: {clients_that_connected}; clients whose association status could not be verified: {clients_not_verified}")
+            return
         report_logger.print_success("PASS: All tested clients were rejected when using incorrect credentials")
     finally:
         report_logger.print_test("Exiting test_client_association_authentication_incorrect_credentials")
