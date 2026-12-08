@@ -59,6 +59,11 @@ def test_agent_recovery_consecutive_reboots(initialize):
 
             # Reboot all Extenders concurrently and retain any command failures.
             report_logger.print_step(f"STEP {step}.{1 + step_offset}: Reboot all Extenders")
+            # Record each Extender's boot ID to verify it changes after reboot.
+            pre_reboot_boot_ids = {
+                extender: initialize.get_device_boot_id(extender, method="cli")
+                for extender in extenders
+            }
             cycle_start = time.monotonic()
             reboot_errors = {}
             with ThreadPoolExecutor(max_workers=len(extenders)) as executor:
@@ -94,6 +99,7 @@ def test_agent_recovery_consecutive_reboots(initialize):
                         "started_at": cycle_start,
                         "results": recovery_times,
                         "recovery_type": "agent",
+                        "pre_reboot_boot_id": pre_reboot_boot_ids[extender],
                     },
                     name=f"recover-{extender}-cycle-{cycle}",
                 )

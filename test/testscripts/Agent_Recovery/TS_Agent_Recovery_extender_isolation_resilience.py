@@ -71,6 +71,11 @@ def test_agent_recovery_extender_isolation_resilience(initialize):
         report_logger.print_success(f"PASS: {survivor} is reachable before peer reboot")
 
         # Start the shared recovery KPI window before issuing peer reboot commands.
+        # Record each peer's boot ID to verify it changes after reboot.
+        pre_reboot_boot_ids = {
+            extender: initialize.get_device_boot_id(extender, method="cli")
+            for extender in reboot_extenders
+        }
         cycle_start = time.monotonic()
 
         # Reboot peers concurrently and check survivor reachability.
@@ -138,6 +143,7 @@ def test_agent_recovery_extender_isolation_resilience(initialize):
                     "started_at": cycle_start,
                     "results": recovery_times,
                     "recovery_type": "agent",
+                    "pre_reboot_boot_id": pre_reboot_boot_ids[extender]
                 },
                 name=f"recover-{extender}",
             )

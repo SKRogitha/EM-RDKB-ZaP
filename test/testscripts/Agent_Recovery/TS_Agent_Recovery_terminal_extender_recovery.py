@@ -62,6 +62,11 @@ def test_agent_recovery_terminal_extender_recovery(initialize):
 
         report_logger.print_step("STEP 3: Reboot selected terminal Extenders concurrently")
         # Share one recovery KPI start time across all selected terminal Extenders.
+        # Record each Extender's boot ID to verify it changes after reboot.
+        pre_reboot_boot_ids = {
+            extender: initialize.get_device_boot_id(extender, method="cli")
+            for extender in terminal_extenders
+        }
         recovery_started = time.monotonic()
         reboot_errors = {}
         with ThreadPoolExecutor(max_workers=len(terminal_extenders)) as executor:
@@ -99,6 +104,7 @@ def test_agent_recovery_terminal_extender_recovery(initialize):
                     "started_at": recovery_started,
                     "results": recovery_results,
                     "recovery_type": "agent",
+                    "pre_reboot_boot_id": pre_reboot_boot_ids[extender],
                 },
                 name=f"recover-{extender}",
             )

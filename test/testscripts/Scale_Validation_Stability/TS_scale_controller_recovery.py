@@ -53,6 +53,8 @@ def test_em_scale_controller_recovery_after_reboot(initialize):
             cycle += 1
             # Reboot the Controller and retain the shared KPI start time for recovery.
             report_logger.print_step(f"STEP {cycle + 1}: Reboot controller and recover the scale setup (cycle {cycle}, scheduled every {POLL_INTERVAL_SEC} seconds)")
+            # Record the Controller's boot ID to verify it changes after reboot.
+            pre_reboot_boot_id = initialize.get_device_boot_id("controller", method="cli")
             cycle_started_at = time.monotonic()
             started_at = cycle_started_at
             try:
@@ -65,7 +67,7 @@ def test_em_scale_controller_recovery_after_reboot(initialize):
             report_logger.print_step(f"STEP {cycle + 1}.0: Recover the Controller")
             recovery_results = {}
             try:
-                recovery_utils.recover_device(initialize, "controller", started_at, recovery_results, recovery_type="controller")
+                recovery_utils.recover_device(initialize, "controller", started_at, recovery_results, recovery_type="controller", pre_reboot_boot_id=pre_reboot_boot_id)
             except Exception as error:
                 recovery_results["controller"] = error
             recovery_time = recovery_results.get("controller")

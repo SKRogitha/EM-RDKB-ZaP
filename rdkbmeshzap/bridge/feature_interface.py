@@ -772,3 +772,11 @@ class FeatureInterface(FeatureInterfaceModules):
         zi_logger.print_context()
         iface_obj = self.get_feature_interface_module_object(method)
         return iface_obj.get_device_uptime(device)
+
+    def get_device_boot_id(self, device: str, method: str = 'cli') -> str:
+        """
+        Get the identifier for the device's current boot.
+        """
+        zi_logger.print_context()
+        iface_obj = self.get_feature_interface_module_object(method)
+        return iface_obj.get_device_boot_id(device)

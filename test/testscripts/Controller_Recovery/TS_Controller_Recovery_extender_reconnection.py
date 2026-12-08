@@ -53,6 +53,8 @@ def test_controller_recovery_extender_reconnection(initialize):
         report_logger.print_info("INFO: Packet captures have been started successfully on all extender devices")
 
         report_logger.print_step("STEP 3: Reboot the controller and start the recovery timer")
+        # Record the Controller's boot ID to verify it changes after reboot.
+        pre_reboot_boot_id = initialize.get_device_boot_id("controller", method="cli")
         controller_started_at = time.monotonic()
         # Use one reboot timestamp so controller and extender recovery share the same KPI window.
         recovery_started = {extender: controller_started_at for extender in extenders}
@@ -63,7 +65,7 @@ def test_controller_recovery_extender_reconnection(initialize):
  
         report_logger.print_step("STEP 4: Reconnect to the controller after reboot")
         controller_results = {}
-        recovery_utils.recover_device(initialize, "controller", controller_started_at, controller_results)
+        recovery_utils.recover_device(initialize, "controller", controller_started_at, controller_results, pre_reboot_boot_id=pre_reboot_boot_id)
         controller_result = controller_results.get("controller")
         if isinstance(controller_result, Exception):
             recovery_utils.print_recovery_summary(all_extenders, recovered_extenders, step="STEP 5", scope="after controller reboot")

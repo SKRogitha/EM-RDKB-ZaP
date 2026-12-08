@@ -126,6 +126,11 @@ def test_agent_recovery_daisy_chain_reboot(initialize):
 
         # Reboot daisy-chain Extenders concurrently.
         report_logger.print_step("STEP 4: Reboot daisy-chain Extenders concurrently")
+        # Record each Extender's boot ID to verify it changes after reboot.
+        pre_reboot_boot_ids = {
+            extender: initialize.get_device_boot_id(extender, method="cli")
+            for extender in daisy_chain_extenders
+        }
         cycle_start = time.monotonic()
         reboot_errors = {}
         with ThreadPoolExecutor(max_workers=len(daisy_chain_extenders)) as executor:
@@ -163,6 +168,7 @@ def test_agent_recovery_daisy_chain_reboot(initialize):
                         started_at=cycle_start,
                         results=recovery_results,
                         recovery_type="agent",
+                        pre_reboot_boot_id=pre_reboot_boot_ids[extender]
                     ): extender
                     for extender in rebooted_extenders
                 }
