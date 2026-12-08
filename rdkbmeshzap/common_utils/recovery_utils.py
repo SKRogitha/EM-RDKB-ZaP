@@ -97,6 +97,7 @@ def validate_service_stop_duration_after_reboot(initialize, device, reboot_start
         report_logger.print_error(f"FAIL: {device} is reachable but still on its pre-reboot boot")
         return False
 
+    uptime_query_started_at = time.monotonic()
     uptime_seconds = initialize.get_device_uptime(device, method="cli")
     uptime_query_finished_at = time.monotonic()
     # Reject invalid uptime readings before calculating the shutdown duration.
@@ -106,12 +107,13 @@ def validate_service_stop_duration_after_reboot(initialize, device, reboot_start
     if not math.isfinite(uptime_seconds) or uptime_seconds < 0:
         report_logger.print_error(f"FAIL: {device} uptime reading is invalid")
         return False
-    # Subtract uptime from elapsed time to estimate shutdown duration.
-    service_stop_time = max(0.0, uptime_query_finished_at - reboot_started_at - uptime_seconds)
+    # Use the earliest possible sample time so query latency cannot inflate the estimate.
+    service_stop_time = uptime_query_started_at - reboot_started_at - uptime_seconds
     if service_stop_time > MAX_SERVICE_STOP_TIME_SECONDS:
-        report_logger.print_error(f"FAIL: {device} services took {service_stop_time:.1f}s to stop (limit: {MAX_SERVICE_STOP_TIME_SECONDS}s)")
+        report_logger.print_error(f"FAIL: {device} services took at least {service_stop_time:.1f}s to stop (limit: {MAX_SERVICE_STOP_TIME_SECONDS}s)")
         return False
-    report_logger.print_info(f"INFO: {device} services stopped in {service_stop_time:.1f}s (limit: {MAX_SERVICE_STOP_TIME_SECONDS}s)")
+    latest_estimate = uptime_query_finished_at - reboot_started_at - uptime_seconds
+    report_logger.print_info(f"INFO: {device} services stopped in approximately {service_stop_time:.1f}-{latest_estimate:.1f}s (limit: {MAX_SERVICE_STOP_TIME_SECONDS}s)")
     return True
 
 def reconnect_device(initialize, device, started_at=None, recovery_type="controller", pre_reboot_boot_id=None):
