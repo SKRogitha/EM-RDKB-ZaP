@@ -898,10 +898,10 @@ Verify that a Wi-Fi client device associates to the EasyMesh SSID within an acce
 
 ---
 
-# Test Case 16: EM_ClientAssociation_ControllerDataElementsVisibility
+# Test Case 16: EM_ClientAssociation_Disassociation_Event
 
 ## Objective
-Verify that a Wi-Fi client device appears in the Controller's Data Elements connected-client list after successful authentication and association to the EasyMesh SSID, whether it is physically attached to the Controller or to one of the 3 Agents.
+Verify that when a client disconnects, the serving node sends a Topology Notification with a Client Association Event (left) to the Controller.
 
 ## Test Type
 **Positive**
@@ -915,18 +915,15 @@ Verify that a Wi-Fi client device appears in the Controller's Data Elements conn
 | Agent 1 | EasyMesh Agent |
 | Agent 2 | EasyMesh Agent |
 | Agent 3 | EasyMesh Agent |
-| Agent 4 | EasyMesh Agent |
-| Client (DUT) | Wi-Fi STA capable of 802.11n/802.11ac or higher |
+| Client (DUT) | Wi-Fi STA capable of 802.11ac or higher |
 | Network Setup | Mesh topology with 1 Controller + 3 Agents in operational state |
 
 ---
 
 ## Pre-Requisites
-1. Controller and all 3 Agents (Agent 1-Agent 4) initialized and synchronized via IEEE 1905.1 topology.
-2. EasyMesh SSID provisioned with WPA2-Personal or WPA3-Personal security, consistent across Controller and all 3 Agents.
-3. Client device powered on and Wi-Fi scanning operational.
-4. rbuscli accessible on Controller for DataElements queries.
-5. Note: `Device.N` below refers to whichever Controller/Agent (Device.1-Device.5) the client actually associates to.
+1. Controller and all 3 Agents initialized and synchronized via IEEE 1905.1 topology.
+2. Client associated to EasyMesh SSID.
+3. tcpdump available on Controller and all Agents.
 
 ---
 
@@ -934,9 +931,10 @@ Verify that a Wi-Fi client device appears in the Controller's Data Elements conn
 | Parameter | Value |
 |-----------|-------|
 | SSID Name | EasyMesh-MESH |
-| Security Type | WPA2-Personal or WPA3-Personal |
-| Passphrase | correctpassphrase123 |
-| Radio | Radio.1 (2.4 GHz) or Radio.2 (5 GHz) |
+| Security Type | WPA2-Personal / WPA3-Personal |
+| Capture Interface | eth0_virt_peer |
+| Capture Filter | ether proto 0x893a |
+| Notification Wait | 15 seconds |
 
 ---
 
@@ -944,16 +942,15 @@ Verify that a Wi-Fi client device appears in the Controller's Data Elements conn
 
 | Step Number | Controller | Client | Expected Result |
 |-------------|-----------|--------|-----------------|
-| 1 | Query associated client count before association, for Controller and all 3 Agents: `rbuscli getv Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.BSS.{k}.STANumberOfEntries` | N/A | Returns initial counts (typically 0 on all 5 devices if no clients connected) |
-| 2 | N/A | Associate to EasyMesh-MESH: `nmcli device wifi connect EasyMesh-MESH password correctpassphrase123` | Association successful, to Controller or one of the 3 Agents |
-| 3 | N/A | Verify client is connected and identify the BSSID: `iw dev <wlan_iface> link` | grep `"Connected"`  Output shows: `Connected to [MAC]` — map the BSSID to Controller/Agent 1-4 |
-| 4 | N/A | Query client MAC address: `ip link show <wlan_iface>` | grep `"link/ether"`  Returns client MAC (e.g., aa:bb:cc:dd:ee:ff) |
-| 5 | Query associated client count after association on the identified Device.N: `rbuscli getv Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.BSS.{k}.STANumberOfEntries` | N/A | Count on Device.N increased by 1 (client now listed); other 4 devices remain unchanged |
-| 6 | Query connected clients list on Device.N: `rbuscli getv Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.BSS.{k}.AssociatedDevicesList` | N/A | Returns list containing client MAC address |
-| 7 | Verify client MAC in list: `rbuscli getv Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.BSS.{k}.STA.{l}.MACAddress | grep "aa:bb:cc:dd:ee:ff"` | N/A | Client MAC found in associated devices list |
-| 8 | Verify client IP in DHCP pool (served centrally by Controller): `rbuscli getv Device.DHCPv4.Server.Pool.{i}.Client.{j}.IPAddress` | N/A | Returns IP address matching client's assigned IP |
-| 9 | Verify client MAC in DHCP client list: `rbuscli getv Device.DHCPv4.Server.Pool.{i}.Client.{j}.Chaddr` | N/A | Returns client MAC address |
-| 10 | Confirm client visible in all relevant Data Elements on the associated Controller/Agent | Confirm client MAC, IP visible | Test PASSED if client appears in all queries |
+| 1 | Retrieve and store AL MAC, interface names and BSSIDs for controller and agents from database | N/A | Returns device details |
+| 2 | N/A | Get client MAC and serving BSSID:  `iw dev {client_iface} link` | Client MAC and BSSID stored |
+| 3 | Start capture on Controller and all Agents: `tcpdump -i eth0_virt_peer -e "ether proto 0x893a" -w /tmp/capture.pcap` | N/A | Capture running on all nodes |
+| 4 | N/A | Disconnect: `nmcli device disconnect {client_iface}` | Device disconnected successfully |
+| 5 | N/A | Verify: `iw dev {client_iface} link` | Returns "Not connected" |
+| 6 | Wait 15 seconds and stop all captures | N/A | Capture files saved |
+| 7 | Parse Controller capture: `wireshark -r capture.pcap -Y "ieee1905.message_type == 0x0001" -V ` | N/A | Topology Notification received from serving node AL MAC |
+| 8 | Decode Client Association Event TLV (0x92) | N/A | Client MAC = client MAC, BSSID = serving BSSID, Association Event = 0 (left) |
+| 9 | Parse capture for Client Disassociation Stats message (R2 and above) | N/A | Message present with STA MAC Address TLV = client MAC and a valid Reason Code |
 
 ---
 
@@ -1022,51 +1019,4 @@ Verify that a Wi-Fi client device automatically re-associates to the EasyMesh SS
 | 13 | N/A | Verify connectivity after re-association: `ping -c 3 <gateway-IP>` | Ping successful to gateway |
 | 14 | Confirm client re-associated (to Controller or any of the 3 Agents) without manual credential entry | Confirm automatic association and IP assignment | Test PASSED if client re-associated without manual configuration |
 
----
-
-Test Case 18: EMClientDisassociationNotification
-
-Objective
-Verify that when a client disconnects, the serving node sends a Topology Notification with a Client Association Event (left) to the Controller.
-
-Test Type
-**Positive**
-
-Test Environment
-| Component | Description |
-|-----------|-------------|
-| Controller | EasyMesh Controller |
-| Agent 1 | EasyMesh Agent |
-| Agent 2 | EasyMesh Agent |
-| Agent 3 | EasyMesh Agent |
-| Client (DUT) | Wi-Fi STA capable of 802.11ac or higher |
-| Network Setup | Mesh topology with 1 Controller + 3 Agents in operational state |
-
-Pre-Requisites
-1. Controller and all 3 Agents initialized and synchronized via IEEE 1905.1 topology.
-2. Client associated to EasyMesh SSID.
-3. tcpdump available on Controller and all Agents.
-
-Test Configuration
-| Parameter | Value |
-|-----------|-------|
-| SSID Name | EasyMesh-MESH |
-| Security Type | WPA2-Personal / WPA3-Personal |
-| Capture Interface | eth0_virt_peer |
-| Capture Filter | ether proto 0x893a |
-| Notification Wait | 15 seconds |
-
-Test Procedure and Expected Results
-
-| Step Number | Controller | Client | Expected Result |
-|-------------|-----------|--------|-----------------|
-| 1 | Retrieve and store AL MAC, interface names and BSSIDs for controller and agents from database | N/A | Returns device details |
-| 2 | N/A | Get client MAC and serving BSSID:  `iw dev {client_iface} link` | Client MAC and BSSID stored |
-| 3 | Start capture on Controller and all Agents: `tcpdump -i eth0_virt_peer -e "ether proto 0x893a" -w /tmp/capture.pcap` | N/A | Capture running on all nodes |
-| 4 | N/A | Disconnect: `nmcli device disconnect {client_iface}` | Device disconnected successfully |
-| 5 | N/A | Verify: `iw dev {client_iface} link` | Returns "Not connected" |
-| 6 | Wait 15 seconds and stop all captures | N/A | Capture files saved |
-| 7 | Parse Controller capture: `wireshark -r capture.pcap -Y "ieee1905.message_type == 0x0001" -V ` | N/A | Topology Notification received from serving node AL MAC |
-| 8 | Decode Client Association Event TLV (0x92) | N/A | Client MAC = client MAC, BSSID = serving BSSID, Association Event = 0 (left) |
-| 9 | Parse capture for Client Disassociation Stats message (R2 and above) | N/A | Message present with STA MAC Address TLV = client MAC and a valid Reason Code |
 ---
