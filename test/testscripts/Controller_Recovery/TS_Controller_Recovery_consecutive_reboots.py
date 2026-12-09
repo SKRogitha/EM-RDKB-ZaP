@@ -51,12 +51,14 @@ def test_controller_recovery_consecutive_reboots(initialize):
         for cycle in range(1, recovery_utils.REBOOT_CYCLES + 1):
             report_logger.print_step(f"STEP {cycle + 2}: Reboot the controller (cycle {cycle}/{recovery_utils.REBOOT_CYCLES}) and measure its recovery time")
             report_logger.print_info(f"INFO: Starting controller recovery cycle {cycle}/{recovery_utils.REBOOT_CYCLES}")
+            # Record the Controller's boot ID to verify it changes after reboot.
+            pre_reboot_boot_id = initialize.get_device_boot_id("controller", method="cli")
             cycle_start = time.monotonic()
             initialize.reboot_device("controller", method="cli")
             report_logger.print_info("INFO: Controller reboot command executed")
             time.sleep(30)
             controller_results = {}
-            recovery_utils.recover_device(initialize, "controller", cycle_start, controller_results)
+            recovery_utils.recover_device(initialize, "controller", cycle_start, controller_results, pre_reboot_boot_id=pre_reboot_boot_id,)
             controller_result = controller_results.get("controller")
             if isinstance(controller_result, Exception):
                 recovery_utils.print_recovery_summary(all_extenders, recovered_extenders, step=f"STEP {cycle + 3}", scope="after controller recovery")

@@ -51,6 +51,11 @@ def test_agent_recovery_controller_rediscovery(initialize):
         report_logger.print_step("STEP 2: Extender recovery")
         # Start a shared recovery timer before rebooting the Extenders.
         report_logger.print_step("STEP 2.1: Reboot all Extenders")
+        # Record each Extender's boot ID to verify it changes after reboot.
+        pre_reboot_boot_ids = {
+            extender: initialize.get_device_boot_id(extender, method="cli")
+            for extender in extenders
+        }
         extenders_started_at = time.monotonic()
         recovery_started = {extender: extenders_started_at for extender in extenders}
         reboot_errors = {}
@@ -87,6 +92,7 @@ def test_agent_recovery_controller_rediscovery(initialize):
                     "started_at": recovery_started[extender],
                     "results": recovery_times,
                     "recovery_type": "agent",
+                    "pre_reboot_boot_id": pre_reboot_boot_ids[extender],
                 },
                 name=f"recover-{extender}",
             )

@@ -108,6 +108,8 @@ def test_agent_recovery_daisy_chain_parent_reboot(initialize):
         for chain in daisy_chains:
             parent_extender = chain[0]
             report_logger.print_step(f"STEP 3: Reboot parent {parent_extender}")
+            # Record the parent's boot ID to verify it changes after reboot.
+            pre_reboot_boot_id = initialize.get_device_boot_id(parent_extender, method="cli")
             parent_start = time.monotonic()
             reboot_errors = {}
             with ThreadPoolExecutor(max_workers=1) as executor:
@@ -135,6 +137,7 @@ def test_agent_recovery_daisy_chain_parent_reboot(initialize):
                     "started_at": parent_start,
                     "results": recovery_times,
                     "recovery_type": "agent",
+                    "pre_reboot_boot_id": pre_reboot_boot_id
                 },
                 name=f"recover-{parent_extender}",
             )

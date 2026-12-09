@@ -54,6 +54,11 @@ def test_em_scale_agent_recovery_after_reboot(initialize):
             cycle += 1
             # Reboot every enabled Agent concurrently and retain the shared KPI start time.
             report_logger.print_step(f"STEP {cycle + 1}: Reboot all Agents concurrently (cycle {cycle}, scheduled every {POLL_INTERVAL_SEC} seconds)")
+            # Record each Extender's boot ID to verify it changes after reboot.
+            pre_reboot_boot_ids = {
+                agent: initialize.get_device_boot_id(agent, method="cli")
+                for agent in agents
+            }
             cycle_started_at = time.monotonic()
             started_at = cycle_started_at
             reboot_errors = {}
@@ -83,6 +88,7 @@ def test_em_scale_agent_recovery_after_reboot(initialize):
                         started_at,
                         recovery_results,
                         recovery_type="agent",
+                        pre_reboot_boot_id=pre_reboot_boot_ids[agent]
                     ): agent
                     for agent in agents
                 }

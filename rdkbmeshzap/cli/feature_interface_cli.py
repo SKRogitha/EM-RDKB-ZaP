@@ -1046,3 +1046,35 @@ class FeatureInterfaceCLI(DatabaseModule,
         if error:
             raise RuntimeError(f"Command execution failed: {command}. stderr: {error.strip()}")
         return str(output).strip()
+
+    def get_device_uptime(self, device: str) -> float:
+        """
+        Get the device uptime in seconds.
+        """
+        zi_logger.print_context()
+        connection = self.db_obj.read_from_database(device, 'connection')
+        connection_obj = self.get_connection_module_object(connection)
+        command = "cat /proc/uptime"
+        output, error = connection_obj.execute_command(device, command, return_stderr=True)
+        if error:
+            raise RuntimeError(f"Command execution failed: {command}. stderr: {error.strip()}")
+        try:
+            return float(str(output).split()[0])
+        except (IndexError, ValueError) as error:
+            raise RuntimeError(f"Invalid uptime output from {device}: {output!r}") from error
+
+    def get_device_boot_id(self, device: str) -> str:
+        """
+        Get the identifier for the device's current boot.
+        """
+        zi_logger.print_context()
+        connection = self.db_obj.read_from_database(device, 'connection')
+        connection_obj = self.get_connection_module_object(connection)
+        command = "cat /proc/sys/kernel/random/boot_id"
+        output, error = connection_obj.execute_command(device, command, return_stderr=True)
+        if error:
+            raise RuntimeError(f"Command execution failed: {command}. stderr: {error.strip()}")
+        boot_id = str(output).strip() if output is not None else ""
+        if not boot_id:
+            raise RuntimeError(f"Invalid boot ID output from {device}: {output!r}")
+        return boot_id
