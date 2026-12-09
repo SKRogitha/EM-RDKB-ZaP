@@ -764,3 +764,11 @@ class FeatureInterface(FeatureInterfaceModules):
         zi_logger.print_context()
         iface_obj = self.get_feature_interface_module_object(method)
         return iface_obj.view_file(device, file_path)
+
+    def get_collocated_agent_mac(self, device: str, method: str = 'cli') -> str:
+        """
+        Get the MAC address of the collocated agent interface (eth1_virt_peer) on the device.
+        """
+        zi_logger.print_context()
+        iface_obj = self.get_feature_interface_module_object(method)
+        return iface_obj.get_collocated_agent_mac(device)
