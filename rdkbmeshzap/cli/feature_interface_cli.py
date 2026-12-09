@@ -1034,6 +1034,19 @@ class FeatureInterfaceCLI(DatabaseModule,
             raise RuntimeError(f"Command execution failed: {command}. stderr: {error.strip()}")
         return str(output).strip()
 
+    def get_collocated_agent_mac(self, device: str) -> str:
+        """
+        Get the MAC address of the collocated agent interface (eth1_virt_peer) on the device.
+        """
+        zi_logger.print_context()
+        connection = self.db_obj.read_from_database(device, 'connection')
+        connection_obj = self.get_connection_module_object(connection)
+        command = "ip link show eth1_virt_peer | grep 'link/ether' | awk '{print $2}'"
+        output, error = connection_obj.execute_command(device, command, return_stderr=True)
+        if error:
+            raise RuntimeError(f"Command execution failed: {command}. stderr: {error.strip()}")
+        return str(output).strip()
+
     def get_device_uptime(self, device: str) -> float:
         """
         Get the device uptime in seconds.
@@ -1065,4 +1078,3 @@ class FeatureInterfaceCLI(DatabaseModule,
         if not boot_id:
             raise RuntimeError(f"Invalid boot ID output from {device}: {output!r}")
         return boot_id
-
