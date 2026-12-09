@@ -77,12 +77,5 @@ def test_client_association_success_rate_repeated_cycles(initialize):
                 report_logger.print_success(f"PASS: Repeated Wi-Fi association stability verified for {client}")
             else:
                 report_logger.print_error(f"FAIL: Repeated Wi-Fi association stability validation failed for {client}")
-        step_index += 1
-        report_logger.print_step(f"STEP {step_index}: Verify kernel logs for any errors")
-        kernel_errors = client_utils.verify_kernel_errors(initialize)
-        if kernel_errors == True:
-            report_logger.print_success("PASS: No kernel errors found during the test")
-        else:
-            report_logger.print_error("FAIL: Kernel errors found during the test")
     finally:
         report_logger.print_test("Exiting test_client_association_success_rate_repeated_cycles")

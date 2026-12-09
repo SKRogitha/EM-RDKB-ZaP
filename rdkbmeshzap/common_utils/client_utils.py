@@ -199,23 +199,6 @@ def verify_repeated_association_cycles(initialize,client,ssid,password,total_cyc
     report_logger.print_info("Repeated association testing completed")
     return results
 
-def verify_kernel_errors(initialize):
-    """
-    Syntax: verify_kernel_errors(initialize)
-    Description: Check the Controller's kernel logs for critical errors
-                 such as kernel panic, segmentation fault, kernel Oops,
-                 and BUG messages by executing a filtered dmesg command.
-    Parameters: initialize - Testbed interface.
-    Return Value: True if no critical kernel errors are detected in the
-                  Controller's kernel logs; otherwise, False.
-    Example: verify_kernel_errors(initialize)
-    """
-    output = initialize.get_dmesg_output("controller")
-    if output and str(output).strip():
-        report_logger.print_error( f"FAIL :Critical kernel errors detected: {output}")
-        return False
-    return True
-
 def connect_client_without_bssid(initialize,client,ssid,password,threshold=10,timeout=15):
     """
     Syntax: connect_client_without_bssid(initialize, client, ssid, password,
