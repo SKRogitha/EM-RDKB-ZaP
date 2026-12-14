@@ -15,7 +15,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from rdkbmeshzap.common_utils import device_utils, report_logger, onboarding_utils
+from rdkbmeshzap.common_utils import device_utils, report_logger
 
 def validate_device_accessibility(initialize):
     """

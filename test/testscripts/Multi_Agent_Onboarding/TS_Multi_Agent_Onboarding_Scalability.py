@@ -100,6 +100,7 @@ def test_multi_agent_onboarding_scalability(initialize):
             report_logger.print_success("PASS: Controller-only topology baseline verified")
             # Start a separate capture for this scale point.
             report_logger.print_title(f" Start IEEE 1905 capture for {scale}-Agent scale")
+            step_index += 1
             capture_name = device_utils.start_capture(initialize,"controller",f"multi_agent_onboarding_scale_{scale}_agents",step_index)          
             expected_count = 1
             # Power ON and validate the selected Agents one by one.
