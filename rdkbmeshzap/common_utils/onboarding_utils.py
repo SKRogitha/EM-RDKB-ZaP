@@ -205,13 +205,12 @@ def get_agent_onboarding_timestamps(initialize,pcap_path: str,agent_mac: str,nex
 
 def validate_mesh_ap_configurations(initialize, step_index):
     """
-    Syntax: validate_mesh_ap_configurations(initialize, test_name, step_index)
+    Syntax: validate_mesh_ap_configurations(initialize, step_index)
     Description: Validate the mesh AP configurations on all enabled extenders in the testbed. This includes checking for the presence of mld0 VAPs, mesh and IoT VAPs, mld0 links to private VAPs, mesh backhaul interfaces, extender parent connections, and mesh service status. Logs the results of each validation step.
     Parameters: initialize - Testbed interface,
-                test_name - Name of the test case, used for logging,
                 step_index - Starting step number for test execution logging.
     Return Value: None. Logs the results of each validation step and reports failures if any configuration is not as expected.
-    Example: validate_mesh_ap_configurations(initialize, "EM_MultiAgentOnboarding_ControllerStability4Agents", step_index=1)
+    Example: validate_mesh_ap_configurations(initialize, step_index=1)
     """
     report_logger.print_step(f"Step {step_index}: Verify mld0 VAP is created on all enabled APs in the testbed")
     device_utils.verify_mld0_vap_configuration(initialize)
