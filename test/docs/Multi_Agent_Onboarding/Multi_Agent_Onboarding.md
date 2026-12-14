@@ -53,7 +53,7 @@ Verify that 3 EasyMesh Agents can successfully complete Multi-Agent onboarding  
 | 4 | N/A |Turn on Extender1. | Agent 1 completes onboarding |
 | 5 | Query `rbuscli get Device.WiFi.DataElements.Network.DeviceNumberOfEntries` . | N/A | `DeviceNumberOfEntries` = 2 (Controller + Agent 1) |
 | 6 | Repeat Steps 4–5 for Agent 2 (only after Agent 1 onboarding fully completes). | Power on Agent 2. | `DeviceNumberOfEntries` = 3. |
-| 7 | Repeat Steps 3–5 for Agent 3. | Power on Agent 3. | `DeviceNumberOfEntries` = 4. |
+| 7 | Repeat Steps 4–5 for Agent 3. | Power on Agent 3. | `DeviceNumberOfEntries` = 4. |
 | 8 | Validate mesh ap configurations | N/A | Returns whether all services and configurations are enabled. |
 
 ---

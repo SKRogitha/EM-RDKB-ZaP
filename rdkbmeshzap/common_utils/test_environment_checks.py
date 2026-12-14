@@ -154,7 +154,7 @@ def validate_mld0_vap_configurations(initialize):
     Example: validate_mld0_vap_configurations(initialize)
     """
     report_logger.print_title("Environment Check 1: Validate mld0 VAP configurations on all enabled devices")
-    device_utils.verify_mld0_vap_configuration(initialize)
+    return device_utils.verify_mld0_vap_configuration(initialize)
 
 def validate_mesh_and_iot_vap_configurations(initialize):
     """
@@ -165,7 +165,7 @@ def validate_mesh_and_iot_vap_configurations(initialize):
     Example: validate_mesh_and_iot_vap_configurations(initialize)
     """
     report_logger.print_title("Environment Check 2: Validate mesh and IoT VAP configurations on all enabled devices")
-    device_utils.verify_mesh_and_iot_vap_configurations(initialize)
+    return device_utils.verify_mesh_and_iot_vap_configurations(initialize)
 
 def validate_mld0_links_to_private_vaps(initialize):
     """
@@ -176,7 +176,7 @@ def validate_mld0_links_to_private_vaps(initialize):
     Example: validate_mld0_links_to_private_vaps(initialize)
     """
     report_logger.print_title("Environment Check 3: Validate mld0 links mapped to private VAPs on all enabled devices")
-    device_utils.verify_mld0_links_to_private_vaps(initialize)
+    return device_utils.verify_mld0_links_to_private_vaps(initialize)
 
 def verify_mesh_backhaul_interfaces(initialize):
     """
@@ -187,7 +187,7 @@ def verify_mesh_backhaul_interfaces(initialize):
     Example: verify_mesh_backhaul_interfaces(initialize)
     """
     report_logger.print_title("Environment Check 4: Validate mesh backhaul interfaces on all enabled devices")
-    device_utils.validate_mesh_backhaul_interfaces(initialize)
+    return device_utils.validate_mesh_backhaul_interfaces(initialize)
 
 def validate_extender_parent_connections(initialize):
     """
@@ -198,7 +198,7 @@ def validate_extender_parent_connections(initialize):
     Example: validate_extender_parent_connections(initialize)
     """
     report_logger.print_title("Environment Check 5: Validate parent-device connections for all enabled extenders")
-    device_utils.verify_extender_parent_connections(initialize)
+    return device_utils.verify_extender_parent_connections(initialize)
 
 def validate_mesh_service_status(initialize):
     """
@@ -209,4 +209,4 @@ def validate_mesh_service_status(initialize):
     Example: validate_mesh_service_status(initialize)
     """
     report_logger.print_title("Environment Check 6: Validate mesh services on all enabled devices")
-    device_utils.verify_mesh_service_status(initialize)
+    return device_utils.verify_mesh_service_status(initialize)
