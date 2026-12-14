@@ -20,7 +20,7 @@ import time
 from packet_analyzer.packet_dissector import *
 from packet_analyzer.message_verify import *
 from packet_analyzer.ieee1905_utils import *
-from rdkbmeshzap.common_utils import report_logger, device_utils, test_environment_checks
+from rdkbmeshzap.common_utils import report_logger, device_utils
 
 def perform_onboarding_and_verify(initialize,onboarding_type="sequential", extenders=None, step_index=None):
     """
@@ -214,19 +214,19 @@ def validate_mesh_ap_configurations(initialize, step_index):
     Example: validate_mesh_ap_configurations(initialize, "EM_MultiAgentOnboarding_ControllerStability4Agents", step_index=1)
     """
     report_logger.print_step(f"Step {step_index}: Verify mld0 VAP is created on all enabled APs in the testbed")
-    test_environment_checks.validate_mld0_vap_configurations(initialize,show_title=False)
+    device_utils.verify_mld0_vap_configuration(initialize)
     step_index += 1
     report_logger.print_step(f"Step {step_index}: Verify mesh and IoT VAPs are created on all enabled APs in the testbed")
-    test_environment_checks.validate_mesh_and_iot_vap_configurations(initialize,show_title=False)
+    device_utils.verify_mesh_and_iot_vap_configurations(initialize)
     step_index += 1
     report_logger.print_step(f"Step {step_index}: Verify mld0 links to private VAPs are created on all enabled APs in the testbed")
-    test_environment_checks.validate_mld0_links_to_private_vaps(initialize,show_title=False)
+    device_utils.verify_mld0_links_to_private_vaps(initialize)
     step_index += 1
     report_logger.print_step(f"Step {step_index}: Verify mesh backhaul interfaces are created on all enabled APs in the testbed")
-    test_environment_checks.verify_mesh_backhaul_interfaces(initialize,show_title=False)
+    device_utils.validate_mesh_backhaul_interfaces(initialize)
     step_index += 1
     report_logger.print_step(f"Step {step_index}: Verify extender parent connection is established on all enabled APs in the testbed")
-    test_environment_checks.validate_extender_parent_connections(initialize,show_title=False)
+    device_utils.verify_extender_parent_connections(initialize)
     step_index += 1
     report_logger.print_step(f"Step {step_index}: Verify mesh service status is UP on all enabled APs in the testbed")
-    test_environment_checks.validate_mesh_service_status(initialize,show_title=False)
+    device_utils.verify_mesh_service_status(initialize)

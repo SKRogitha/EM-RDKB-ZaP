@@ -48,7 +48,6 @@ def test_multi_agent_onboarding_scalability(initialize):
             selected_extenders = extenders[:scale]
             scale_results = []
             capture_name = None
-            step_index += 1
             report_logger.print_title(f"Starting {scale}-Agent Onboarding Scalability Test")
             # Power OFF every configured Agent to isolate this scale point.
             step_index += 1
@@ -70,6 +69,7 @@ def test_multi_agent_onboarding_scalability(initialize):
             time.sleep(10)
             # Reboot Controller before beginning this independent scale point.
             step_index += 1
+            report_logger.print_step(f"STEP {step_index}: Reboot Controller to reset topology")
             initialize.reboot_device("controller", "cli")
             initialize.close_connection("controller")
             time.sleep(30)  # let the device actually go down
@@ -99,7 +99,6 @@ def test_multi_agent_onboarding_scalability(initialize):
                 report_logger.print_error(f"Controller topology did not return to the clean baseline. Expected DeviceNumberOfEntries=1, got {initial_count}")
             report_logger.print_success("PASS: Controller-only topology baseline verified")
             # Start a separate capture for this scale point.
-            step_index += 1
             report_logger.print_title(f" Start IEEE 1905 capture for {scale}-Agent scale")
             capture_name = device_utils.start_capture(initialize,"controller",f"multi_agent_onboarding_scale_{scale}_agents",step_index)          
             expected_count = 1

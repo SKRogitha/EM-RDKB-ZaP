@@ -31,8 +31,6 @@ def test_multi_agent_onboarding_staggered_join(initialize):
         extenders = device_utils.get_enabled_extenders(initialize)
         report_logger.print_info(f"INFO: Enabled extenders for sequential onboarding: {extenders}")
         step_index += 1
-        report_logger.print_step(f"STEP {step_index}: Get initial topology device count for controller from DataElements")
-        step_index += 1
         report_logger.print_step(f"STEP {step_index}: Retrieving and storing device index into the database for controller and enabled extenders")
         devices = ["controller"] + device_utils.get_enabled_extenders(initialize)
         for device in devices:
