@@ -77,7 +77,7 @@ def perform_onboarding_and_verify(initialize,onboarding_type="sequential", exten
             initialize.pdu_off("pdu", extender_port)
             time.sleep(10)
             initialize.close_connection(extender)
-            report_logger.print_step(f"Step {step_index}: Power on the 2nd extender")
+            report_logger.print_step(f"Step {step_index}: Power on the selected extender for staggered onboarding through PDU")
             initialize.pdu_on("pdu", extender_port)
         step_index += 1
         connected = False
@@ -112,9 +112,9 @@ def perform_onboarding_and_verify(initialize,onboarding_type="sequential", exten
             updated_device_count_after_onboarding = (initialize.get_device_number_of_entries("controller", "de"))
             if (updated_device_count_after_onboarding is not None
                 and updated_device_count_after_onboarding >= initial_device_count):
-                report_logger.print_success(f"PASS: Updated device count after onboarding 2nd extender: {updated_device_count_after_onboarding}")
+                report_logger.print_success(f"PASS: Updated device count after onboarding {extender}: {updated_device_count_after_onboarding}")
             else:
-                report_logger.print_error(f"FAIL: Failed to get updated device count for controller after onboarding 2nd extender")
+                report_logger.print_error(f"FAIL: Failed to get updated device count for controller after onboarding {extender}")
     return step_index
 
 def get_message_timestamps(initialize, packets, message_type, src_mac=None, dst_mac=None):
