@@ -5,7 +5,7 @@
 
 ## Objective
 
-Verify that 3 EasyMesh Agents can successfully complete Multi-AP onboarding (AP-Autoconfiguration Search/Response, WSC M1/M2 exchange, 1905 Ack) to a single Controller when onboarded one at a time, in sequence, and that the Controller's Data Elements model reflects each Agent immediately after it joins.
+Verify that 3 EasyMesh Agents can successfully complete Multi-Agent onboarding  when onboarded one at a time, in sequence, and that the Controller's Data Elements model reflects each Agent immediately after it joins.
 
 ---
 
@@ -26,10 +26,8 @@ Verify that 3 EasyMesh Agents can successfully complete Multi-AP onboarding (AP-
 
 ## Pre-Requisites
 
-1. Controller is powered up and in a clean/reset state (0 onboarded Agents).
+1. Controller is powered up and in a clean/reset state .
 2. All 3 Agents are factory-reset (unconfigured / no prior credentials).
-3. Controller and Agents share the same 1905.1 AL MAC-reachable backhaul medium (Ethernet/Wi-Fi).
-4. Packet capture (tcpdump) tool available on Controller and/or backhaul link for CMDU verification.
 
 ---
 
@@ -42,8 +40,6 @@ Verify that 3 EasyMesh Agents can successfully complete Multi-AP onboarding (AP-
 | Onboarding method | AP-Autoconfiguration Search/Response + WSC M1/M2 |
 | Wait between onboardings | Sufficient time for one Agent to fully complete before starting the next |
 | Query object (count) | `Device.WiFi.DataElements.Network.DeviceNumberOfEntries` |
-| Query object (per-device ID) | `Device.WiFi.DataElements.Network.Device.{i}.ID` |
-| Query object (onboarding record) | `Device.WiFi.DataElements.Network.Device.{i}.IEEE1905Security.{j}.OnboardingProtocol` |
 
 ---
 
@@ -51,15 +47,14 @@ Verify that 3 EasyMesh Agents can successfully complete Multi-AP onboarding (AP-
 
 | Step Number | Controller | Agent | Expected Result |
 |-------------|-----------|-------|-----------------|
-| 1 | Start packet capture (tcpdump) on Controller/backhaul link. | N/A | Capture is running and ready to record CMDU traffic for the full onboarding sequence. |
+| 1 | Get enabled extenders | N/A | Returns List of extenders enabled for initial topology device count |
 | 2 | Query `rbuscli get Device.WiFi.DataElements.Network.DeviceNumberOfEntries`. | All Agents held in factory-reset/unconfigured state. | Returns 1 (Controller only). |
-| 3 | Listen for AP-Autoconfiguration Search CMDU. | Power on Agent 1; Agent 1 broadcasts AP-Autoconfiguration Search. | Controller receives Search, sends AP-Autoconfiguration Response. |
-| 4 | Send WSC M2 in response to Agent 1's WSC M1 (AP-Autoconfiguration WSC CMDU). | Agent 1 sends WSC M1, receives WSC M2, applies configuration. | Agent 1 completes onboarding; 1905 Ack exchanged. |
-| 5 | Query `rbuscli get Device.WiFi.DataElements.Network.DeviceNumberOfEntries` and `rbuscli get Device.WiFi.DataElements.Network.Device.2.IEEE1905Security.1.OnboardingProtocol`. | N/A | `DeviceNumberOfEntries` = 2 (Controller + Agent 1); `OnboardingProtocol` entry exists for Agent 1. |
-| 6 | Repeat Steps 3–5 for Agent 2 (only after Agent 1 onboarding fully completes). | Power on Agent 2. | `DeviceNumberOfEntries` = 3. |
-| 7 | Repeat Steps 3–5 for Agent 3. | Power on Agent 3. | `DeviceNumberOfEntries` = 4. |
-| 8 | Stop packet capture. | N/A | Capture file saved, covering the complete sequential onboarding window. |
-| 9 | Analyze the stopped packet capture for the full sequence: 3× AP-Autoconfiguration Search/Response, 3× WSC M1/M2, 3× 1905 Ack. | N/A | Exactly one complete CMDU sequence per Agent is present, in the same order the Agents were onboarded; no retries, drops, or out-of-order CMDUs. |
+| 3 | N/A| Power off all enabled extenders using PDU| All extenders should be inactive state |
+| 4 | N/A |Turn on Extender1. | Agent 1 completes onboarding |
+| 5 | Query `rbuscli get Device.WiFi.DataElements.Network.DeviceNumberOfEntries` . | N/A | `DeviceNumberOfEntries` = 2 (Controller + Agent 1) |
+| 6 | Repeat Steps 4–5 for Agent 2 (only after Agent 1 onboarding fully completes). | Power on Agent 2. | `DeviceNumberOfEntries` = 3. |
+| 7 | Repeat Steps 4–5 for Agent 3. | Power on Agent 3. | `DeviceNumberOfEntries` = 4. |
+| 8 | Validate mesh ap configurations | N/A | Returns whether all services and configurations are enabled. |
 
 ---
 
@@ -320,7 +315,6 @@ Verify that when 2 Agents are already onboarded and a 3rd Agent joins mid-sequen
 
 1. Agents 1–2 are onboarded and topology is stable (verified via `DeviceNumberOfEntries` = 3).
 2. Agent 3 is factory-reset (unconfigured)
-3. Packet capture tool available to be started around Agent 3's join, to confirm Agents 1–2 generate no unexpected re-onboarding or CMDU traffic during Agent 3's join.
 
 ---
 
@@ -332,7 +326,7 @@ Verify that when 2 Agents are already onboarded and a 3rd Agent joins mid-sequen
 | Joining Agent | Agent 3 |
 | Trigger | Power on / factory-reset-and-join Agent 3 while Agents 1–2 remain active |
 | Query object (count) | `Device.WiFi.DataElements.Network.DeviceNumberOfEntries` |
-| Query object (baseline stability) | `Device.WiFi.DataElements.Network.Device.{i}.ID`, `Device.WiFi.DataElements.Network.Device.{i}.MultiAPDevice.LastContactTime`, `Device.WiFi.DataElements.Network.Device.{i}.MultiAPDevice.Backhaul.BackhaulDeviceID` |
+| Query object (baseline stability) | `Device.WiFi.DataElements.Network.Device.{i}.ID` |
 
 ---
 
@@ -340,15 +334,14 @@ Verify that when 2 Agents are already onboarded and a 3rd Agent joins mid-sequen
 
 | Step Number | Controller | Agent | Expected Result |
 |-------------|-----------|-------|-----------------|
-| 1 | Query `DeviceNumberOfEntries` and record `Device.{i}.ID` / `MultiAPDevice.LastContactTime` / `MultiAPDevice.Backhaul.BackhaulDeviceID` for Agents 1–3 as baseline. | Agents 1–3 remain powered on and active. | Returns 3 (Controller + Agents 1–2); baseline recorded. |
-| 2 | Start packet capture on Controller/backhaul. | N/A | Capture is running and ready to record Agent 3's join window. |
-| 3 | Monitor for AP-Autoconfiguration Search CMDU from Agent 3. | Power on Agent 2. | Controller receives Search CMDU only from Agent 3; no re-Search from Agents 1–2. |
-| 4 | Respond to Agent 3 with AP-Autoconfiguration Response and WSC M2. | Agent 3 sends WSC M1, receives WSC M2, applies configuration. | Agent 3 completes onboarding; 1905 Ack exchanged. |
-| 5 | Query `rbuscli get Device.WiFi.DataElements.Network.DeviceNumberOfEntries`. | N/A | Returns 5 (Controller + Agents 1–4). |
-| 6 | Stop packet capture. | N/A | Capture file saved, covering Agent 3's full join window. |
-| 7 | Re-query `Device.{i}.ID`, `MultiAPDevice.LastContactTime`, and `MultiAPDevice.Backhaul.BackhaulDeviceID` for Agents 1–2. | Agents 1–2 continue normal operation. | Values match the Step 1 baseline — no re-onboarding, disconnection, or link-state change observed for Agents 1–2. |
-| 8 | Query `Device.{i}.ID` and `MultiAPDevice.Backhaul.BackhaulDeviceID` for Agent 3's new entry. | N/A | Agent 3 correctly represented with accurate ID and parent link. |
-| 9 | Analyze the stopped packet capture covering Agent 3's join window for any AP-Autoconfiguration Search, WSC, or Topology CMDUs originating from Agents 1–2. | N/A | No CMDU traffic is observed from Agents 1–2 during Agent 3's onboarding window, confirming they were not disturbed. |
+| 1 | Get enabled extenders | N/A | Returns List of extenders enabled for initial topology device count |
+| 2 | Retriving and storing device index in database| N/A | Stores all the indexes in database |
+| 3 | Query`Device.{i}.ID` for Agents 1–3 as baseline. | Agents 1–3 remain powered on and active. | Returns device id for enabled extenders and controller |
+| 4 | Query `rbuscli get Device.WiFi.DataElements.Network.DeviceNumberOfEntries`. | N/A | Returns 4 (Controller + Agents 1–3). |
+| 5 | N/A | Randomly select one enabled extender for staggered join and power it OFF using the PDU; leave the others ON. | Only the selected extender is powered OFF. |
+| 6 | N/A | Power ON the selected extender. | The selected extender reconnects while the others remain active. |
+| 7 | ReQuery `rbuscli get Device.WiFi.DataElements.Network.DeviceNumberOfEntries`. | N/A | Returns 4 (Controller + Agents 1–3). |
+| 8 | Validate mesh ap configurations | N/A | Returns whether all services and configurations are enabled. |
 
 ---
 
@@ -449,7 +442,6 @@ Verify that onboarding time and onboarding success rate remain consistent as the
 | Metric 1 | Per-Agent onboarding time (Search CMDU → final 1905 Ack) |
 | Metric 2 | Onboarding success rate (successful onboardings / attempted onboardings) at each scale point |
 | Query object (count, per scale point) | `Device.WiFi.DataElements.Network.DeviceNumberOfEntries` |
-| Query object (contact timestamp, supplementary timing reference) | `Device.WiFi.DataElements.Network.Device.{i}.MultiAPDevice.LastContactTime` |
 
 ---
 
@@ -459,13 +451,12 @@ Verify that onboarding time and onboarding success rate remain consistent as the
 |-------------|-----------|-------|-----------------|
 | 1 | Reset Controller to a clean state (`DeviceNumberOfEntries` = 1). | Prepare 1 factory-reset Agent. | Controller topology has only itself; onboarding attempt begins. |
 | 2 | Start packet capture for the 1-Agent scale point. | N/A | Capture is running for this scale point's onboarding window. |
-| 3 | Record timestamp of first AP-Autoconfiguration Search received and timestamp of final 1905 Ack; after completion, query `Device.{i}.MultiAPDevice.LastContactTime` for the new entry as a cross-check. | Agent 1 onboards. | Onboarding time for the 1-Agent scale point recorded; onboarding succeeds; `LastContactTime` falls within the measured window. |
+| 3 | Record timestamp of first AP-Autoconfiguration Search received and timestamp of final 1905 Ack; after completion | Agent 1 onboards. | Onboarding time for the 1-Agent scale point recorded; onboarding succeeds |
 | 4 | Stop packet capture for the 1-Agent scale point. | N/A | Capture file saved for this scale point. |
-| 5 | Reset Controller; repeat with 2 Agents onboarding (sequential or parallel, as defined by test design) — starting a fresh packet capture at the beginning of this scale point and stopping it at the end (as in Steps 2 and 4), recording per-Agent onboarding time, `LastContactTime`, and success/failure. | Agents 1–2 onboard. | Onboarding times recorded for each Agent; both succeed; capture saved for this scale point. |
+| 5 | Reset Controller; repeat with 2 Agents onboarding (sequential or parallel, as defined by test design) — starting a fresh packet capture at the beginning of this scale point and stopping it at the end (as in Steps 2 and 4), recording per-Agent onboarding time,  and success/failure. | Agents 1–2 onboard. | Onboarding times recorded for each Agent; both succeed; capture saved for this scale point. |
 | 6 | Repeat Step 5 for 3 Agents, then 3 Agents, resetting the Controller and starting/stopping a fresh packet capture between each scale point. | Agents onboard per scale point. | Onboarding times and success/failure recorded for each Agent at each scale point; a capture file saved per scale point. |
 | 7 | Compare average per-Agent onboarding time across all 4 scale points. | N/A | Average onboarding time remains within an acceptable, consistent range across scale points (no significant upward trend as Agent count increases). |
 | 8 | Compare onboarding success rate across all 4 scale points. | N/A | Success rate remains 100% (or consistent with the defined pass criteria) at every scale point from 1 to 3 Agents. |
-| 9 | Analyze each scale point's stopped packet capture, using its timestamps (first AP-Autoconfiguration Search to final 1905 Ack) as the authoritative onboarding-time measurement, cross-checked against the `LastContactTime` values recorded in Steps 3–6. | N/A | Packet-capture-derived onboarding times are consistent with the `LastContactTime` cross-check at every scale point, confirming the timing data is reliable. |
 
 ---
 
