@@ -54,8 +54,9 @@ Verify that the AP Capability Report sent by each Extender contains an AP Basic 
 | 5 | N/A | Reboot each Extender using the CLI reboot method. | The reboot command is issued to each Extender. |
 | 6 | Wait until each Extender is back in the Network Topology within the recovery KPI. | N/A | Each Extender returns to the topology within the recovery KPI. The test fails if the KPI expires first. |
 | 7 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | The capture is collected and decoded successfully. |
-| 8 | Find the AP Capability Query sent to each Extender and the AP Capability Report with the same MID. | Verify the Report is sent from the Extender AL-MAC to the Controller. | Each Extender has one AP Capability Query from the Controller and an AP Capability Report with the same MID from the Extender AL-MAC to the Controller. |
-| 9 | Count the AP Basic Radio Capabilities TLVs in the matched Report of each Extender and compare with `RadioNumberOfEntries`. | N/A | The TLV count equals `RadioNumberOfEntries` for each Extender. |
+| 8 | Find the AP Capability Query sent from the Controller to each Extender's AL-MAC address in the packet capture. | Find the AP Capability Report sent from each Extender's AL-MAC address to the Controller in the packet capture. |For each Extender, an AP Capability Query from the Controller and an AP Capability Report from the Extender are found with the same MID.|
+| 9 | Count the AP Basic Radio Capabilities TLVs in the AP Capability Report. | N/A | The number of AP Basic Radio Capabilities TLVs in the AP Capability Report is counted for each Extender. |
+| 10 | Compare the count from step 9 with the corresponding Extender's `RadioNumberOfEntries` value retrieved from DataElements in step 3. | N/A | The number of AP Basic Radio Capabilities TLVs in the AP Capability Report is equal to the Data Elements `RadioNumberOfEntries` value. |
 
 ---
 
@@ -118,9 +119,9 @@ Verify that the AP Capability Report sent by each Extender whose 2.4 GHz radio s
 | 7 | N/A | Reboot each Extender using the CLI reboot method. | The reboot command is issued to each Extender. |
 | 8 | Wait until each Extender is back in the Network Topology within the recovery KPI. | N/A | Each Extender returns to the topology within the recovery KPI. The test fails if the KPI expires first. |
 | 9 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | The capture is collected and decoded successfully. |
-| 10 | Find the AP Capability Query sent to each Extender and the AP Capability Report with the same MID. | Verify the Report is sent from the Extender AL-MAC to the Controller. | Each Extender has one AP Capability Query from the Controller and an AP Capability Report with the same MID from the Extender AL-MAC to the Controller. |
-| 11 | Find the HT Capabilities TLV in the matched Report whose RUID matches the Radio ID of the 2.4 GHz radio. | N/A | An HT Capabilities TLV with the RUID equal to the Radio ID of the 2.4 GHz radio is present. HT Capabilities TLVs of other radios are not used. |
-| 12 | Compare the decoded `HTCapabilities` of the 2.4 GHz radio in the Data Elements (read from the Controller) with the HT capability byte in the HT Capabilities TLV of the packet capture for the same radio. | N/A | The Data Elements `HTCapabilities` value equals the HT capability byte in the packet capture TLV of the same radio. |
+| 10 | Find the AP Capability Query sent from the Controller to each Extender's AL-MAC address in the packet capture. | Find the AP Capability Report sent from each Extender's AL-MAC address to the Controller in the packet capture. |For each Extender, an AP Capability Query from the Controller and an AP Capability Report from the Extender are found with the same MID. |
+| 11 | Find the HT Capabilities TLV in the AP Capability Report, whose RUID is equal to the Radio ID of the Extender's 2.4 GHz radio read in step 4. Read the HT capability byte from this HT Capabilities TLV. | N/A | An HT Capabilities TLV is present with a RUID equal to the Extender's 2.4 GHz Radio ID, and its HT capability byte is read. |
+| 12 | Compare the HT capability byte read in step 11 with the decoded `HTCapabilities` value of the same 2.4 GHz radio read in step 5. | N/A | The HT capability byte in the HT Capabilities TLV is equal to the decoded Data Elements `HTCapabilities` value of the Extender's 2.4 GHz radio. |
 
 ---
 
@@ -183,9 +184,9 @@ Verify that the AP Capability Report sent by each Extender whose 5 GHz radio sup
 | 7 | N/A | Reboot each Extender using the CLI reboot method. | The reboot command is issued to each Extender. |
 | 8 | Wait until each Extender is back in the Network Topology within the recovery KPI. | N/A | Each Extender returns to the topology within the recovery KPI. The test fails if the KPI expires first. |
 | 9 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | The capture is collected and decoded successfully. |
-| 10 | Find the AP Capability Query sent to each  Extender and the AP Capability Report with the same MID. | Verify the Report is sent from the Extender AL-MAC to the Controller. | Each Extender has one AP Capability Query from the Controller and an AP Capability Report with the same MID from the Extender AL-MAC to the Controller. |
-| 11 | Find the HT Capabilities TLV in the matched Report whose RUID matches the Radio ID of the 5 GHz radio. | N/A | An HT Capabilities TLV with the RUID equal to the Radio ID of the 5 GHz radio is present. HT Capabilities TLVs of other radios are not used. |
-| 12 | Compare the decoded `HTCapabilities` of the 5 GHz radio in the Data Elements (read from the Controller) with the HT capability byte in the HT Capabilities TLV of the packet capture for the same radio. | N/A | The Data Elements `HTCapabilities` value equals the HT capability byte in the packet capture TLV of the same radio. |
+| 10 | Find the AP Capability Query sent from the Controller to each Extender's AL-MAC address in the packet capture. | Find the AP Capability Report sent from each Extender's AL-MAC address to the Controller in the packet capture. | For each Extender, an AP Capability Query from the Controller and an AP Capability Report from the Extender are found with the same MID. |
+| 11 | Find the HT Capabilities TLV in the AP Capability Report, whose RUID is equal to the Radio ID of the Extender's 5 GHz radio read in step 4. Read the HT capability byte from this HT Capabilities TLV. | N/A | An HT Capabilities TLV is present with a RUID equal to the Extender's 5 GHz Radio ID, and its HT capability byte is read. |
+| 12 | Compare the HT capability byte read in step 11 with the decoded `HTCapabilities` value of the same 5 GHz radio read in step 5. | N/A | The HT capability byte in the HT Capabilities TLV is equal to the decoded Data Elements `HTCapabilities` value of the Extender's 5 GHz radio. |
 
 ---
 
@@ -248,9 +249,9 @@ Verify that the AP Capability Report sent by each Extender whose 5 GHz radio sup
 | 7 | N/A | Reboot each Extender using the CLI reboot method. | The reboot command is issued to each Extender. |
 | 8 | Wait until each Extender is back in the Network Topology within the recovery KPI. | N/A | Each Extender returns to the topology within the recovery KPI. The test fails if the KPI expires first. |
 | 9 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | The capture is collected and decoded successfully. |
-| 10 | Find the AP Capability Query sent to each Extender and the AP Capability Report with the same MID. | Verify the Report is sent from the Extender AL-MAC to the Controller. | Each Extender has one AP Capability Query from the Controller and an AP Capability Report with the same MID from the Extender AL-MAC to the Controller. |
-| 11 | Find the VHT Capabilities TLV in the matched Report whose RUID matches the Radio ID of the 5 GHz radio. | N/A | A VHT Capabilities TLV with the RUID equal to the Radio ID of the 5 GHz radio is present. VHT Capabilities TLVs of other radios are not used. |
-| 12 | Compare the decoded `VHTCapabilities` of the 5 GHz radio in the Data Elements (read from the Controller) with the VHT capability bytes in the VHT Capabilities TLV of the packet capture. | N/A | The Data Elements `VHTCapabilities` value equals the VHT capability bytes in the packet capture TLV of the 5 GHz radio. |
+| 10 | Find the AP Capability Query sent from the Controller to each Extender's AL-MAC address in the packet capture. | Find the AP Capability Report sent from each Extender's AL-MAC address to the Controller in the packet capture. |For each Extender, an AP Capability Query from the Controller and an AP Capability Report from the Extender are found with the same MID.|
+| 11 | Find the VHT Capabilities TLV in the AP Capability Report, whose RUID is equal to the Radio ID of the Extender's 5 GHz radio read in step 4. Read the VHT capability bytes from this VHT Capabilities TLV. | N/A | A VHT Capabilities TLV is present with a RUID equal to the Extender's 5 GHz Radio ID, and its VHT capability bytes are read. |
+| 12 | Compare the VHT capability bytes read in step 11 with the decoded `VHTCapabilities` value of the same 5 GHz radio read in step 5. | N/A | The VHT capability bytes in the VHT Capabilities TLV are equal to the decoded Data Elements `VHTCapabilities` value of the Extender's 5 GHz radio. |
 
 ---
 
@@ -312,7 +313,8 @@ Verify that each Extender with an active Wi-Fi backhaul answers a Backhaul STA C
 | 6 | N/A | Reboot each Extender using the CLI reboot method. | The reboot command is issued to each Extender. |
 | 7 | Wait until each Extender is back in the Network Topology within the recovery KPI. | Repeat the Wi-Fi-backhaul verification after recovery. | Each Extender returns to the topology within the recovery KPI and again has an active Wi-Fi backhaul with the Controller AL MAC learned on the wireless backhaul port. The test fails if the KPI expires first or the Wi-Fi-backhaul verification fails. |
 | 8 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | The capture is collected and decoded successfully. |
-| 9 | Find the Backhaul STA Capability Query sent to each Extender and the Backhaul STA Capability Report with the same MID. | Verify the Report is sent from the Extender AL-MAC to the Controller. | Each  Extender has one Query from the Controller and a Report with the same MID from the Extender AL-MAC to the Controller. |
-| 10 | Compare the radio ID in the Backhaul STA Capability Report of the packet capture with the radio IDs of the same Extender read from the Data Elements. | N/A | The radio ID in the packet capture Report is equal to one of the radio IDs of the same Extender in the Data Elements. |
+| 9 | Find the Backhaul STA Capability Query sent from the Controller to each Extender's AL-MAC address in the packet capture. | Find the Backhaul STA Capability Report sent from each Extender's AL-MAC address to the Controller in the packet capture. |For each Extender, a Backhaul STA Capability Query sent from the Controller and a Backhaul STA Capability Report sent from the Extender are found with the same MID. |
+| 10 | Read the Radio ID present in the Backhaul STA Capability Report. | N/A | The Radio ID in the Backhaul STA Capability Report is read for each Extender. |
+| 11 | Compare the Radio ID read in step 10 with all Radio IDs retrieved from DataElements in step 4 for the same Extender. | N/A | The Radio ID in the Backhaul STA Capability Report is equal to at least one of the Radio IDs belonging to that Extender in the Data Elements. |
 
 ---
