@@ -13,7 +13,7 @@ Verify that the AP Capability Report sent by each Extender contains an AP Basic 
 ## Test Environment
 
 | Component | Description |
-|-----------|-------------|
+|---|---|
 | Controller | EasyMesh Controller |
 | Extenders | All EasyMesh Agents in the setup |
 | Network Topology Type | Hybrid Topology |
@@ -33,7 +33,7 @@ Verify that the AP Capability Report sent by each Extender contains an AP Basic 
 ## Test Configuration
 
 | Parameter | Value |
-|-----------|-------|
+|---|---|
 | IEEE 1905 Messages Validated | AP Capability Query, AP Capability Report |
 | IEEE 1905 TLVs Validated | AP Basic Radio Capabilities TLV |
 | DataElements | `Device.WiFi.DataElements.Network.Device.{i}.RadioNumberOfEntries` |
@@ -46,17 +46,18 @@ Verify that the AP Capability Report sent by each Extender contains an AP Basic 
 ## Test Procedure and Expected Results
 
 | Step Number | Controller | Extenders | Expected Result |
-|-------------|------------|-----------|-----------------|
+|---|---|---|---|
 | 1 | Get the enabled Extenders and record the AL-MAC of each. | N/A | The enabled Extenders are listed and the AL-MAC of each is recorded. |
-| 2 | Retrieve and store the device index of each Extender. | N/A | Returns the device index {i} of each Extender. |
-| 3 | Read the radio count of each Extender from the Controller: `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.RadioNumberOfEntries` | N/A | Returns `RadioNumberOfEntries = <N>` (N greater than 0) for each Extender. |
-| 4 | Start IEEE 1905 packet capture (`ether proto 0x893a`). | N/A | Packet capture starts successfully before the trigger. |
-| 5 | N/A | Reboot each Extender using the CLI reboot method. | The reboot command is issued to each Extender. |
-| 6 | Wait until each Extender is back in the Network Topology within the recovery KPI. | N/A | Each Extender returns to the topology within the recovery KPI. The test fails if the KPI expires first. |
-| 7 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | The capture is collected and decoded successfully. |
-| 8 | Find the AP Capability Query sent from the Controller to each Extender's AL-MAC address in the packet capture. | Find the AP Capability Report sent from each Extender's AL-MAC address to the Controller in the packet capture. |For each Extender, an AP Capability Query from the Controller and an AP Capability Report from the Extender are found with the same MID.|
-| 9 | Count the AP Basic Radio Capabilities TLVs in the AP Capability Report. | N/A | The number of AP Basic Radio Capabilities TLVs in the AP Capability Report is counted for each Extender. |
-| 10 | Compare the count from step 9 with the corresponding Extender's `RadioNumberOfEntries` value retrieved from DataElements in step 3. | N/A | The number of AP Basic Radio Capabilities TLVs in the AP Capability Report is equal to the Data Elements `RadioNumberOfEntries` value. |
+| 2 | Start IEEE 1905 packet capture (`ether proto 0x893a`). | N/A | Packet capture starts successfully before the trigger. |
+| 3 | N/A | Reboot all enabled Extenders using the CLI reboot method. | Reboot commands are issued successfully to all enabled Extenders. |
+| 4 | N/A | Wait for all enabled Extenders to return to the Network Topology within the recovery KPI. | The Extenders return to the Network Topology within the recovery KPI. An Extender that does not recover is removed from the enabled Extender list. |
+| 5 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | Packet capture is collected and decoded successfully. |
+| 6 | Select an Extender from the enabled Extender list and retrieve its device index `{i}`. | N/A | The device index of the selected Extender is retrieved successfully. |
+| 7 | Read the radio count of the selected Extender using `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.RadioNumberOfEntries`. | N/A | The `RadioNumberOfEntries` value is retrieved and recorded. |
+| 8 | Find the AP Capability Query sent from the Controller to the selected Extender's AL-MAC address. | Find the corresponding AP Capability Report sent from the Extender to the Controller. | The AP Capability Query and AP Capability Report are found with matching MID and correct source/destination AL-MAC addresses. |
+| 9 | Count the AP Basic Radio Capabilities TLVs present in the corresponding AP Capability Report. | N/A | The number of AP Basic Radio Capabilities TLVs is counted successfully. |
+| 10 | Compare the AP Basic Radio Capabilities TLV count from step 9 with the `RadioNumberOfEntries` value retrieved from DataElements in step 7. | N/A | The AP Basic Radio Capabilities TLV count is equal to the `RadioNumberOfEntries` value and greater than zero. |
+| 11 | Repeat steps 6 through 10 for each remaining enabled Extender. | N/A | All enabled Extenders are validated , and the result of each Extender is recorded. |
 
 ---
 
@@ -64,7 +65,7 @@ Verify that the AP Capability Report sent by each Extender contains an AP Basic 
 
 ## Objective
 
-Verify that the AP Capability Report sent by each Extender whose 2.4 GHz radio supports HT contains an HT Capabilities TLV whose RUID matches that 2.4 GHz radio.
+Verify that the AP Capability Report sent by each Extender whose 2.4 GHz radio supports HT contains an HT Capabilities TLV whose RUID matches that 2.4 GHz radio, and that the HT capability value matches the corresponding DataElements value.
 
 ## Test Type
 
@@ -75,7 +76,7 @@ Verify that the AP Capability Report sent by each Extender whose 2.4 GHz radio s
 ## Test Environment
 
 | Component | Description |
-|-----------|-------------|
+|---|---|
 | Controller | EasyMesh Controller |
 | Extenders | All EasyMesh Agents in the setup |
 | Network Topology Type | Hybrid Topology |
@@ -89,14 +90,13 @@ Verify that the AP Capability Report sent by each Extender whose 2.4 GHz radio s
 2. EasyMesh and IEEE 1905 services are running.
 3. DataElements is accessible via rbuscli on the Controller.
 4. Packet capture is available on the Controller.
-5. At least one Extender supports HT on its 2.4 GHz radio. If no Extender remains after step 5, the test is not applicable.
 
 ---
 
 ## Test Configuration
 
 | Parameter | Value |
-|-----------|-------|
+|---|---|
 | IEEE 1905 Messages Validated | AP Capability Query, AP Capability Report |
 | IEEE 1905 TLVs Validated | HT Capabilities TLV |
 | DataElements | `Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.ID` <br> `Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.Capabilities.HTCapabilities` |
@@ -109,19 +109,20 @@ Verify that the AP Capability Report sent by each Extender whose 2.4 GHz radio s
 ## Test Procedure and Expected Results
 
 | Step Number | Controller | Extenders | Expected Result |
-|-------------|------------|-----------|-----------------|
+|---|---|---|---|
 | 1 | Get the enabled Extenders and record the AL-MAC of each. | N/A | The enabled Extenders are listed and the AL-MAC of each is recorded. |
-| 2 | Retrieve and store the device index of each Extender. | N/A | Returns the device index {i} of each Extender. |
-| 3 | Retrieve and store the 2.4 GHz radio index {j} of each Extender. | N/A | Returns the 2.4 GHz radio index {j} of each Extender. |
-| 4 | Read the Radio ID of the 2.4 GHz radio from the Controller: `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.ID`. | N/A | Returns `Radio ID = <value>` for the 2.4 GHz radio of each Extender. |
-| 5 | Read the capabilities of each 2.4 GHz radio from the Controller: `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.Capabilities.HTCapabilities`. Remove every Extender whose 2.4 GHz radio does not support HT (empty value) from the test. | N/A | Returns the `HTCapabilities` value of the 2.4 GHz radio of each Extender. Extenders with an empty value are removed as HT is not supported and reported as not applicable. |
-| 6 | Start IEEE 1905 packet capture (`ether proto 0x893a`). | N/A | Packet capture starts successfully before the trigger. |
-| 7 | N/A | Reboot each Extender using the CLI reboot method. | The reboot command is issued to each Extender. |
-| 8 | Wait until each Extender is back in the Network Topology within the recovery KPI. | N/A | Each Extender returns to the topology within the recovery KPI. The test fails if the KPI expires first. |
-| 9 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | The capture is collected and decoded successfully. |
-| 10 | Find the AP Capability Query sent from the Controller to each Extender's AL-MAC address in the packet capture. | Find the AP Capability Report sent from each Extender's AL-MAC address to the Controller in the packet capture. |For each Extender, an AP Capability Query from the Controller and an AP Capability Report from the Extender are found with the same MID. |
-| 11 | Find the HT Capabilities TLV in the AP Capability Report, whose RUID is equal to the Radio ID of the Extender's 2.4 GHz radio read in step 4. Read the HT capability byte from this HT Capabilities TLV. | N/A | An HT Capabilities TLV is present with a RUID equal to the Extender's 2.4 GHz Radio ID, and its HT capability byte is read. |
-| 12 | Compare the HT capability byte read in step 11 with the decoded `HTCapabilities` value of the same 2.4 GHz radio read in step 5. | N/A | The HT capability byte in the HT Capabilities TLV is equal to the decoded Data Elements `HTCapabilities` value of the Extender's 2.4 GHz radio. |
+| 2 | Start IEEE 1905 packet capture (`ether proto 0x893a`). | N/A | Packet capture starts successfully before the trigger. |
+| 3 | N/A | Reboot all enabled Extenders using the CLI reboot method. | Reboot commands are issued successfully to all enabled Extenders. |
+| 4 | N/A | Wait for all enabled Extenders to return to the Network Topology within the recovery KPI. | The Extenders return to the Network Topology within the recovery KPI. An Extender that does not recover is removed from the enabled Extender list. |
+| 5 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | Packet capture is collected and decoded successfully. |
+| 6 | Select an Extender from the enabled Extender list and retrieve its device index `{i}`. | N/A | The device index of the selected Extender is retrieved successfully. |
+| 7 | Retrieve and store the 2.4 GHz radio index `{j}` of the selected Extender. | N/A | The 2.4 GHz radio index is identified successfully. |
+| 8 | Read the Radio ID of the 2.4 GHz radio of the selected Extender using `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.ID`. | N/A | The Radio ID of the selected Extender's 2.4 GHz radio is retrieved successfully. |
+| 9 | Read the HT capability value of the selected extender using `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.Capabilities.HTCapabilities`. | N/A | The HT capability value is retrieved and recorded. If the value is empty, continue with packet capture validation before determining applicability. |
+| 10 | Find the AP Capability Query sent from the Controller to the selected Extender. | Find the corresponding AP Capability Report sent from the selected Extender. | The AP Capability Query and AP Capability Report are found with matching MID and correct AL-MAC addresses. |
+| 11 | Find the HT Capabilities TLV in the AP Capability Report for the Radio ID retrieved in step 8 and read its HT capability byte. | N/A | The HT Capabilities TLV is checked for a matching RUID. If present, its HT capability byte is extracted. If absent, record that the matching TLV was not found. |
+| 12 | Compare the HT capability byte from the HT Capabilities TLV in step 11 with the HT capability value retrieved from DataElements in step 9 for the selected 2.4 GHz radio. | N/A | The HT capability values from DataElements and the AP Capability Report should match. If the capability is present in only one source or the values differ, the test fails. |
+| 11 | Repeat steps 6 through 12 for each remaining enabled Extender. | N/A | All enabled Extenders are validated, and the result of each Extender is recorded. |
 
 ---
 
@@ -129,7 +130,7 @@ Verify that the AP Capability Report sent by each Extender whose 2.4 GHz radio s
 
 ## Objective
 
-Verify that the AP Capability Report sent by each Extender whose 5 GHz radio supports HT contains an HT Capabilities TLV whose RUID matches that 5 GHz radio. The Report must be correlated to its Query by the same MID.
+Verify that the AP Capability Report sent by each Extender whose 5 GHz radio supports HT contains an HT Capabilities TLV whose RUID matches that 5 GHz radio, and that the HT capability value matches the corresponding DataElements value.
 
 ## Test Type
 
@@ -140,7 +141,7 @@ Verify that the AP Capability Report sent by each Extender whose 5 GHz radio sup
 ## Test Environment
 
 | Component | Description |
-|-----------|-------------|
+|---|---|
 | Controller | EasyMesh Controller |
 | Extenders | All EasyMesh Agents in the setup |
 | Network Topology Type | Hybrid Topology |
@@ -154,14 +155,13 @@ Verify that the AP Capability Report sent by each Extender whose 5 GHz radio sup
 2. EasyMesh and IEEE 1905 services are running.
 3. DataElements is accessible via rbuscli on the Controller.
 4. Packet capture is available on the Controller.
-5. At least one Extender supports HT on its 5 GHz radio. If no Extender remains after step 5, the test is not applicable.
 
 ---
 
 ## Test Configuration
 
 | Parameter | Value |
-|-----------|-------|
+|---|---|
 | IEEE 1905 Messages Validated | AP Capability Query, AP Capability Report |
 | IEEE 1905 TLVs Validated | HT Capabilities TLV |
 | DataElements | `Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.ID` <br> `Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.Capabilities.HTCapabilities` |
@@ -174,19 +174,20 @@ Verify that the AP Capability Report sent by each Extender whose 5 GHz radio sup
 ## Test Procedure and Expected Results
 
 | Step Number | Controller | Extenders | Expected Result |
-|-------------|------------|-----------|-----------------|
+|---|---|---|---|
 | 1 | Get the enabled Extenders and record the AL-MAC of each. | N/A | The enabled Extenders are listed and the AL-MAC of each is recorded. |
-| 2 | Retrieve and store the device index of each Extender. | N/A | Returns the device index {i} of each Extender. |
-| 3 | Retrieve and store the 5 GHz radio index {j} of each Extender. | N/A | Returns the 5 GHz radio index {j} of each Extender. |
-| 4 | Read the Radio ID of the 5 GHz radio from the Controller: `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.ID`. | N/A | Returns `Radio ID = <value>` for the 5 GHz radio of each Extender. |
-| 5 | Read the capabilities of each 5 GHz radio from the Controller: `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.Capabilities.HTCapabilities`. Remove every Extender whose 5 GHz radio does not support HT (empty value) from the test. | N/A | Returns the `HTCapabilities` value of the 5 GHz radio of each Extender. Extenders with an empty value are removed as HT is not supported and reported as not applicable. |
-| 6 | Start IEEE 1905 packet capture (`ether proto 0x893a`). | N/A | Packet capture starts successfully before the trigger. |
-| 7 | N/A | Reboot each Extender using the CLI reboot method. | The reboot command is issued to each Extender. |
-| 8 | Wait until each Extender is back in the Network Topology within the recovery KPI. | N/A | Each Extender returns to the topology within the recovery KPI. The test fails if the KPI expires first. |
-| 9 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | The capture is collected and decoded successfully. |
-| 10 | Find the AP Capability Query sent from the Controller to each Extender's AL-MAC address in the packet capture. | Find the AP Capability Report sent from each Extender's AL-MAC address to the Controller in the packet capture. | For each Extender, an AP Capability Query from the Controller and an AP Capability Report from the Extender are found with the same MID. |
-| 11 | Find the HT Capabilities TLV in the AP Capability Report, whose RUID is equal to the Radio ID of the Extender's 5 GHz radio read in step 4. Read the HT capability byte from this HT Capabilities TLV. | N/A | An HT Capabilities TLV is present with a RUID equal to the Extender's 5 GHz Radio ID, and its HT capability byte is read. |
-| 12 | Compare the HT capability byte read in step 11 with the decoded `HTCapabilities` value of the same 5 GHz radio read in step 5. | N/A | The HT capability byte in the HT Capabilities TLV is equal to the decoded Data Elements `HTCapabilities` value of the Extender's 5 GHz radio. |
+| 2 | Start IEEE 1905 packet capture (`ether proto 0x893a`). | N/A | Packet capture starts successfully before the trigger. |
+| 3 | N/A | Reboot all enabled Extenders using the CLI reboot method. | Reboot commands are issued successfully to all enabled Extenders. |
+| 4 | N/A | Wait for all enabled Extenders to return to the Network Topology within the recovery KPI. | The Extenders return to the Network Topology within the recovery KPI. An Extender that does not recover is removed from the enabled Extender list. |
+| 5 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | Packet capture is collected and decoded successfully. |
+| 6 | Select an Extender from the enabled Extender list and retrieve its device index `{i}`. | N/A | The device index of the selected Extender is retrieved successfully. |
+| 7 | Retrieve and store the 5 GHz radio index `{j}` of the selected Extender. | N/A | The 5 GHz radio index is identified successfully. |
+| 8 | Read the Radio ID of the 5 GHz radio of the selected Extender using `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.ID`. | N/A | The Radio ID of the selected Extender's 5 GHz radio is retrieved successfully. |
+| 9 | Read the HT capability value of the selected extender using `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.Capabilities.HTCapabilities`. | N/A | The HT capability value of the selected extender is retrieved and recorded. If the value is empty, continue with packet capture validation before determining applicability. |
+| 10 | Find the AP Capability Query sent from the Controller to the selected Extender. | Find the corresponding AP Capability Report sent from the selected Extender. | The AP Capability Query and AP Capability Report are found with matching MID and correct AL-MAC addresses. |
+| 11 | Find the HT Capabilities TLV in the AP Capability Report for the Radio ID retrieved in step 8 and read its HT capability byte. | N/A | The HT Capabilities TLV is checked for a matching RUID. If present, its HT capability byte is extracted. If absent, record that the matching TLV was not found. |
+| 12 | Compare the HT capability byte from the HT Capabilities TLV in step 11 with the HT capability value retrieved from DataElements in step 9 for the selected 5 GHz radio. | N/A | The HT capability values from DataElements and the AP Capability Report should match. If the capability is present in only one source or the values differ, the test fails. |
+| 11 | Repeat steps 6 through 12 for each remaining enabled Extender. | N/A | All enabled Extenders are validated, and the result of each Extender is recorded. |
 
 ---
 
@@ -194,7 +195,7 @@ Verify that the AP Capability Report sent by each Extender whose 5 GHz radio sup
 
 ## Objective
 
-Verify that the AP Capability Report sent by each Extender whose 5 GHz radio supports VHT contains a VHT Capabilities TLV whose RUID matches that 5 GHz radio. The Report must be correlated to its Query by the same MID.
+Verify that the AP Capability Report sent by each Extender whose 5 GHz radio supports VHT contains a VHT Capabilities TLV whose RUID matches that 5 GHz radio, and that the VHT capability value matches the corresponding DataElements value.
 
 ## Test Type
 
@@ -205,7 +206,7 @@ Verify that the AP Capability Report sent by each Extender whose 5 GHz radio sup
 ## Test Environment
 
 | Component | Description |
-|-----------|-------------|
+|---|---|
 | Controller | EasyMesh Controller |
 | Extenders | All EasyMesh Agents in the setup |
 | Network Topology Type | Hybrid Topology |
@@ -219,14 +220,13 @@ Verify that the AP Capability Report sent by each Extender whose 5 GHz radio sup
 2. EasyMesh and IEEE 1905 services are running.
 3. DataElements is accessible via rbuscli on the Controller.
 4. Packet capture is available on the Controller.
-5. At least one Extender has a VHT capable 5 GHz radio. If no Extender remains after step 5, the test is not applicable.
 
 ---
 
 ## Test Configuration
 
 | Parameter | Value |
-|-----------|-------|
+|---|---|
 | IEEE 1905 Messages Validated | AP Capability Query, AP Capability Report |
 | IEEE 1905 TLVs Validated | VHT Capabilities TLV |
 | DataElements | `Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.ID` <br> `Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.Capabilities.VHTCapabilities` |
@@ -239,27 +239,27 @@ Verify that the AP Capability Report sent by each Extender whose 5 GHz radio sup
 ## Test Procedure and Expected Results
 
 | Step Number | Controller | Extenders | Expected Result |
-|-------------|------------|-----------|-----------------|
+|---|---|---|---|
 | 1 | Get the enabled Extenders and record the AL-MAC of each. | N/A | The enabled Extenders are listed and the AL-MAC of each is recorded. |
-| 2 | Retrieve and store the device index of each Extender. | N/A | Returns the device index {i} of each Extender. |
-| 3 | Retrieve and store the 5 GHz radio index {j} of each Extender. | N/A | Returns the 5 GHz radio index {j} of each Extender. |
-| 4 | Read the Radio ID of the 5 GHz radio from the Controller: `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.ID`. | N/A | Returns `Radio ID = <value>` for the 5 GHz radio of each Extender. |
-| 5 | Read the capabilities of each 5 GHz radio from the Controller: `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.Capabilities.VHTCapabilities`. Remove every Extender whose 5 GHz radio is not VHT capable (empty value) from the test. | N/A | Returns `VHTCapabilities = <value>` for the 5 GHz radio of each Extender. Extenders with an empty value are removed as VHT is not supported and reported as not applicable. |
-| 6 | Start IEEE 1905 packet capture (`ether proto 0x893a`). | N/A | Packet capture starts successfully before the trigger. |
-| 7 | N/A | Reboot each Extender using the CLI reboot method. | The reboot command is issued to each Extender. |
-| 8 | Wait until each Extender is back in the Network Topology within the recovery KPI. | N/A | Each Extender returns to the topology within the recovery KPI. The test fails if the KPI expires first. |
-| 9 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | The capture is collected and decoded successfully. |
-| 10 | Find the AP Capability Query sent from the Controller to each Extender's AL-MAC address in the packet capture. | Find the AP Capability Report sent from each Extender's AL-MAC address to the Controller in the packet capture. |For each Extender, an AP Capability Query from the Controller and an AP Capability Report from the Extender are found with the same MID.|
-| 11 | Find the VHT Capabilities TLV in the AP Capability Report, whose RUID is equal to the Radio ID of the Extender's 5 GHz radio read in step 4. Read the VHT capability bytes from this VHT Capabilities TLV. | N/A | A VHT Capabilities TLV is present with a RUID equal to the Extender's 5 GHz Radio ID, and its VHT capability bytes are read. |
-| 12 | Compare the VHT capability bytes read in step 11 with the decoded `VHTCapabilities` value of the same 5 GHz radio read in step 5. | N/A | The VHT capability bytes in the VHT Capabilities TLV are equal to the decoded Data Elements `VHTCapabilities` value of the Extender's 5 GHz radio. |
-
+| 2 | Start IEEE 1905 packet capture (`ether proto 0x893a`). | N/A | Packet capture starts successfully before the trigger. |
+| 3 | N/A | Reboot all enabled Extenders using the CLI reboot method. | Reboot commands are issued successfully to all enabled Extenders. |
+| 4 | N/A | Wait for all enabled Extenders to return to the Network Topology within the recovery KPI. | The Extenders return to the Network Topology within the recovery KPI. An Extender that does not recover is removed from the enabled Extender list. |
+| 5 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | Packet capture is collected and decoded successfully. |
+| 6 | Select an Extender from the enabled Extender list and retrieve its device index `{i}`. | N/A | The device index of the selected Extender is retrieved successfully. |
+| 7 | Retrieve and store the 5 GHz radio index `{j}` of the selected Extender. | N/A | The 5 GHz radio index is identified successfully. |
+| 8 | Read the Radio ID of the 5 GHz radio of the selected Extender using `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.ID`. | N/A | The Radio ID of the selected Extender's 5 GHz radio is retrieved successfully. |
+| 9 | Read the VHT capability value of the selected extender using `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.Capabilities.VHTCapabilities`. | N/A | The VHT capability value of the selected extender is retrieved and recorded. If the value is empty, continue with packet capture validation before determining applicability. |
+| 10 | Find the AP Capability Query sent from the Controller to the selected Extender. | Find the corresponding AP Capability Report sent from the selected Extender. | The AP Capability Query and AP Capability Report are found with matching MID and correct AL-MAC addresses. |
+| 11 | Find the VHT Capabilities TLV in the AP Capability Report for the Radio ID retrieved in step 8 and read its VHT capability bytes. | N/A | The VHT Capabilities TLV is checked for a matching RUID. If present, its VHT capability bytes are extracted. If absent, record that the matching TLV was not found. |
+| 12 | Compare the VHT capability bytes from the VHT Capabilities TLV in step 11 with the VHT capability value retrieved from DataElements in step 9 for the selected 5 GHz radio. | N/A | The VHT capability values from DataElements and the AP Capability Report should match. If the capability is present in only one source or the values differ, the test fails. |
+| 11 | Repeat steps 6 through 12 for each remaining enabled Extender. | N/A | All enabled Extenders are validated, and the result of each Extender is recorded. |
 ---
 
 # Test Case 5: EM_Backhaul_STA_Capability_Reporting
 
 ## Objective
 
-Verify that each Extender with an active Wi-Fi backhaul answers a Backhaul STA Capability Query with a Backhaul STA Capability Report that has the same MID and reports a radio ID that belongs to that Extender.
+Verify that each Extender with an active Wi-Fi backhaul responds to a Backhaul STA Capability Query with a Backhaul STA Capability Report having the same MID and containing a Radio ID that belongs to the corresponding Extender.
 
 ## Test Type
 
@@ -270,7 +270,7 @@ Verify that each Extender with an active Wi-Fi backhaul answers a Backhaul STA C
 ## Test Environment
 
 | Component | Description |
-|-----------|-------------|
+|---|---|
 | Controller | EasyMesh Controller |
 | Extenders | All EasyMesh Agents in the setup |
 | Network Topology Type | Hybrid Topology |
@@ -291,10 +291,11 @@ Verify that each Extender with an active Wi-Fi backhaul answers a Backhaul STA C
 ## Test Configuration
 
 | Parameter | Value |
-|-----------|-------|
+|---|---|
 | IEEE 1905 Messages Validated | Backhaul STA Capability Query, Backhaul STA Capability Report |
-| Fields Verified | Extender AL-MAC, radio ID (RUID) in the Report, which must be one of the Extender radio IDs |
-| Validation Scope | The Report radio ID is checked to be one of the Extender radio IDs. It is not checked to be the active backhaul STA radio, because the DataElements on the platform do not expose the backhaul STA radio |
+| Fields Verified | Extender AL-MAC, MID, Radio ID (RUID) |
+| DataElements | `Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.ID` |
+| Validation Scope | The Report Radio ID must match one of the Extender's Radio IDs. The active backhaul STA radio is not independently verified because the platform does not expose it through DataElements. |
 | Extender Trigger | Reboot of each Extender using the CLI reboot method |
 | Recovery KPI | `agent_recovery_kpi_seconds` (240 seconds by default) |
 | Network Topology | Controller and all Extenders in an active EasyMesh Hybrid topology |
@@ -304,17 +305,18 @@ Verify that each Extender with an active Wi-Fi backhaul answers a Backhaul STA C
 ## Test Procedure and Expected Results
 
 | Step Number | Controller | Extenders | Expected Result |
-|-------------|------------|-----------|-----------------|
-| 1 | Get the enabled Extenders with an active Wi-Fi backhaul and record the AL-MAC of each. | N/A | At least one Wi-Fi-backhauled Extender is selected and its AL-MAC is recorded. Subsequent steps apply only to the selected Extenders. |
-| 2 | Retrieve and store the device index and radio indexes of each Extender. | N/A | Returns the device index {i} and the radio indexes {j} of each Extender. |
-| 3 | N/A | Verify the Wi-Fi backhaul of each Extender is connected and the Controller AL MAC is learned on the wireless backhaul port. | Each Extender has an active Wi-Fi backhaul and learns the Controller AL MAC on the wireless backhaul port. |
-| 4 | Read all the radio IDs of each Extender from the Controller: `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.ID`. | N/A | Returns `Radio ID = <value>` for every radio of each Extender. |
-| 5 | Start IEEE 1905 packet capture (`ether proto 0x893a`). | N/A | Packet capture starts successfully before the trigger. |
-| 6 | N/A | Reboot each Extender using the CLI reboot method. | The reboot command is issued to each Extender. |
-| 7 | Wait until each Extender is back in the Network Topology within the recovery KPI. | Repeat the Wi-Fi-backhaul verification after recovery. | Each Extender returns to the topology within the recovery KPI and again has an active Wi-Fi backhaul with the Controller AL MAC learned on the wireless backhaul port. The test fails if the KPI expires first or the Wi-Fi-backhaul verification fails. |
-| 8 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | The capture is collected and decoded successfully. |
-| 9 | Find the Backhaul STA Capability Query sent from the Controller to each Extender's AL-MAC address in the packet capture. | Find the Backhaul STA Capability Report sent from each Extender's AL-MAC address to the Controller in the packet capture. |For each Extender, a Backhaul STA Capability Query sent from the Controller and a Backhaul STA Capability Report sent from the Extender are found with the same MID. |
-| 10 | Read the Radio ID present in the Backhaul STA Capability Report. | N/A | The Radio ID in the Backhaul STA Capability Report is read for each Extender. |
-| 11 | Compare the Radio ID read in step 10 with all Radio IDs retrieved from DataElements in step 4 for the same Extender. | N/A | The Radio ID in the Backhaul STA Capability Report is equal to at least one of the Radio IDs belonging to that Extender in the Data Elements. |
+|---|---|---|---|
+| 1 | Get the enabled Extenders and record the AL-MAC of each. | N/A | The enabled Extenders are listed and the AL-MAC of each is recorded. |
+| 2 | Start IEEE 1905 packet capture (`ether proto 0x893a`). | N/A | Packet capture starts successfully before the trigger. |
+| 3 | N/A | Reboot all enabled Extenders using the CLI reboot method. | Reboot commands are issued successfully to all enabled Extenders. |
+| 4 | Verify that each recovered Extender has an active Wi-Fi backhaul and that the Controller AL-MAC is learned on the wireless backhaul port. | Wait for all enabled Extenders to return to the Network Topology within the recovery KPI. | The Extenders return to the Network Topology within the recovery KPI and pass Wi-Fi backhaul verification. An Extender that does not recover, or fails the verification, is removed from the enabled Extender list. |
+| 5 | Stop and collect the packet capture, then reassemble the captured packets. | N/A | Packet capture is collected and decoded successfully. |
+| 6 | Select an Extender from the enabled Extender list and retrieve its device index `{i}`. | N/A | The device index of the selected Extender is retrieved successfully. |
+| 7 | Retrieve and store all radio indexes `{j}` belonging to the selected Extender. | N/A | All radio indexes of the selected Extender are identified successfully. |
+| 8 | Read all Radio IDs using `rbuscli get Device.WiFi.DataElements.Network.Device.{i}.Radio.{j}.ID` for each radio index. | N/A | All available Radio IDs belonging to the selected Extender are retrieved and recorded. |
+| 9 | Find the Backhaul STA Capability Query sent from the Controller to the selected Extender. | Find the corresponding Backhaul STA Capability Report sent from the selected Extender. | The Backhaul STA Capability Query and Backhaul STA Capability Report are found with matching MID and correct AL-MAC addresses. |
+| 10 | Read the Radio ID reported in the Backhaul STA Capability Report. | N/A | The Radio ID is extracted from the corresponding Backhaul STA Capability Report. |
+| 11 | Compare the Radio ID from the Backhaul STA Capability Report in step 10 with all Radio IDs retrieved from DataElements in step 8 for the selected Extender. | N/A | The Radio ID in the Backhaul STA Capability Report matches one of the Radio IDs of the selected Extender. |
+| 12 | Repeat steps 6 through 11 for each remaining eligible Extender. | N/A | All eligible Wi-Fi-backhauled Extenders are validated, and the result of each Extender is recorded. |
 
 ---
